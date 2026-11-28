@@ -1,0 +1,3 @@
+$kind: collection
+description: Define beneficiarioId / parcelaId / rótulos da entrevista. Rode um item antes do fluxo.
+order: 1000

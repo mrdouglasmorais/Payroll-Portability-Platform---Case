@@ -1,0 +1,3 @@
+$kind: collection
+description: "Fluxo operador sem HMAC. Ordem: autorizar → agenda → criar → status → eventos → histórico."
+order: 2000

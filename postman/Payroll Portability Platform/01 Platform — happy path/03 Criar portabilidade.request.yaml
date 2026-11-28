@@ -1,0 +1,35 @@
+$kind: http-request
+url: "{{platformBaseUrl}}/api/v1/operacoes-portabilidade"
+method: POST
+headers:
+  Content-Type: application/json
+  Idempotency-Key: "{{idempotencyKey}}"
+  X-Correlation-Id: "{{correlationId}}"
+body:
+  type: text
+  content: |-
+    {
+      "beneficiarioId": "{{beneficiarioId}}",
+      "parcelas": ["{{parcelaId}}"],
+      "credorCessionario": "{{credorCessionario}}",
+      "contaRecebimento": {
+        "banco": "{{banco}}",
+        "agencia": "{{agencia}}",
+        "conta": "{{conta}}"
+      }
+    }
+scripts:
+  - type: beforeRequest
+    code: |-
+      if (!pm.environment.get('idempotencyKey')) {
+        pm.environment.set('idempotencyKey', 'idem-' + Date.now());
+      }
+    language: text/javascript
+  - type: afterResponse
+    code: |-
+      pm.test('202 Accepted', () => pm.response.to.have.status(202));
+      const body = pm.response.json();
+      pm.test('operationId', () => pm.expect(body.operationId).to.be.a('string').and.not.empty);
+      pm.environment.set('operationId', body.operationId);
+    language: text/javascript
+order: 3000

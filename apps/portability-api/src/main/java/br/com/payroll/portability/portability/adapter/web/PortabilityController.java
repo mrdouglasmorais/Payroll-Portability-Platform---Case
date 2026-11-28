@@ -113,6 +113,8 @@ public class PortabilityController {
         RequestHash.forPortability(
             body.beneficiarioId(), parcelaSet, body.credorCessionario(), account);
 
+    // INTERVIEW / SQS: create já commitou operação+reserva+outbox. Resposta 202 NA HORA —
+    // worker/SQS só entram depois. Breakpoint aqui = "operador já tem operationId".
     UUID operationId =
         createService.create(
             new PortabilityCommand(

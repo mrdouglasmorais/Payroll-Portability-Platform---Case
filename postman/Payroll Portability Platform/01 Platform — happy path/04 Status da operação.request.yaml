@@ -1,0 +1,17 @@
+$kind: http-request
+description: Repita até CONFIRMADA / REJEITADA. REQUIRES_REVIEW na API é derivado de job EXHAUSTED.
+url: "{{platformBaseUrl}}/api/v1/operacoes-portabilidade/{{operationId}}"
+method: GET
+headers:
+  X-Correlation-Id: "{{correlationId}}"
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('200 OK', () => pm.response.to.have.status(200));
+      const body = pm.response.json();
+      console.log('status=', body.status, 'processing=', body.processing && body.processing.status);
+      pm.test('status de negócio', () => {
+        pm.expect(['PENDENTE','CONFIRMADA','REJEITADA']).to.include(body.status);
+      });
+    language: text/javascript
+order: 5000

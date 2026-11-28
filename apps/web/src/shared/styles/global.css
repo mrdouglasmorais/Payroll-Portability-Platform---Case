@@ -402,15 +402,20 @@ code,
   display: grid;
   gap: var(--space-1);
   margin-bottom: var(--space-4);
+  min-width: 0;
 }
 
 .field label {
   font-size: var(--text-label);
   font-weight: 600;
   color: var(--cielo-ink);
+  overflow-wrap: anywhere;
 }
 
 .field input {
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
   min-height: 44px;
   padding: 0 var(--space-3);
   border: 1.5px solid var(--color-border);
@@ -449,11 +454,17 @@ code,
 .field-grid {
   display: grid;
   gap: var(--space-3);
+  min-width: 0;
 }
 
-@media (min-width: 640px) {
+/* Stack banco/agência/conta on phones; 3-col only when each cell stays usable (~180px+). */
+@media (min-width: 720px) {
   .field-grid--3 {
     grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .field-grid--3 .field {
+    margin-bottom: 0;
   }
 }
 

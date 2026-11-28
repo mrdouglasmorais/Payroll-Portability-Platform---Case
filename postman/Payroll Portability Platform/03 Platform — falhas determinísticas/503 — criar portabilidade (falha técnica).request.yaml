@@ -1,0 +1,28 @@
+$kind: http-request
+url: "{{platformBaseUrl}}/api/v1/operacoes-portabilidade"
+method: POST
+headers:
+  Content-Type: application/json
+  Idempotency-Key: "{{idempotencyKey}}"
+  X-Correlation-Id: "{{correlationId}}"
+body:
+  type: text
+  content: |-
+    {
+      "beneficiarioId": "ben-larissa-503",
+      "parcelas": ["parcela-larissa-503-1"],
+      "credorCessionario": "{{credorCessionario}}",
+      "contaRecebimento": {
+        "banco": "{{banco}}",
+        "agencia": "{{agencia}}",
+        "conta": "{{conta}}"
+      }
+    }
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('202', () => pm.response.to.have.status(202));
+      pm.environment.set('operationId', pm.response.json().operationId);
+      console.log('Poll status: deve permanecer não-REJEITADA; job pode ir a FAILED/EXHAUSTED/REQUIRES_REVIEW');
+    language: text/javascript
+order: 4000

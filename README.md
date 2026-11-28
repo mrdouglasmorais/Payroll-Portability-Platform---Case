@@ -97,16 +97,20 @@ Inventário canônico (demos/E2E/k6): ver [docs/architecture/seed-inventory.md](
 | `ben-ui` / `conv-1` | `parcela-ui-1..4` | Console / Playwright |
 | `ben-001` / `conv-1` | `parcela-seed-1..2`, `parcela-load-01..20` | E2E dual-stack / k6 |
 | `ben-recover` / `conv-1` | `parcela-recover-1..2` | Recuperação / restart |
+| `ben-douglas` / `ben-thalisson` / `ben-larissa` / `ben-juliana` | `parcela-{nome}-*` | Entrevista / Postman (`V12`) |
 | Sufixos `*-reject`, `*-503`, `*-timeout` | parcelas de falha + sufixo | Falhas **determinísticas** na Central |
 
 **Clean seed não está disponível** como migration/script executável. `V11` é só marcador documental (no-op). `parcela-seed-3`/`ben-002` podem existir no histórico `V2` e não entram no inventário canônico.
 
-Após uma confirmação, **não reabra parcialmente** parcelas `PORTED`. Em lab descartável: `docker compose down -v`. Sem wipe, parcelas OPEN extras (não reabre PORTED): `./scripts/lab-seed-extra-ui-parcels.sh`.
+Após uma confirmação, **não reabra parcialmente** parcelas `PORTED`. Em lab descartável: `docker compose down -v`. Sem wipe, parcelas OPEN extras (não reabre PORTED): `./scripts/lab-seed-extra-ui-parcels.sh` ou `./scripts/lab-seed-interview-personas.sh`.
 
-### Flyway V8 / V9 / V11 (Central)
+Postman (exame): [`postman/README.md`](postman/README.md).
+
+### Flyway V8 / V9 / V11 / V12 (Central)
 
 - `V8` historicamente reabriu parcelas de demo no migrate e ainda roda em instalação limpa.
 - `V9` / `V11` são marcadores de política (no-op); **não** apagam nem reabrem seeds.
+- `V12` adiciona personas de entrevista (`ben-douglas` …) + twins de falha.
 - Reset seguro = volumes descartáveis ou `scripts/lab-reset-demo-parcels.sh`.
 
 ## Como demonstrar
@@ -193,7 +197,7 @@ Divergências conscientes do esboço PDF (ex.: agenda `OPEN` vs `ABERTA`, conta 
 
 - Autenticação do operador e controle de acesso por operação
 - Rotação de chave HMAC e mTLS entre plataforma e Central
-- Outbox com broker quando o volume justificar
+- Outbox + SQS (relay) no lugar do poll de `processing_jobs` — roteiro: [docs/architecture/sqs-outbox-interview.md](docs/architecture/sqs-outbox-interview.md) (marcador `INTERVIEW / SQS`)
 - Workers em lote (claim N jobs por ciclo)
 - Painel de reconciliação para `REQUIRES_REVIEW`
 - Política de retenção de dados pessoais / PII

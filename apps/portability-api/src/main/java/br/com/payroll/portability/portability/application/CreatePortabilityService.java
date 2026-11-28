@@ -24,6 +24,15 @@ import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+/**
+ * Create síncrono da operação financeira.
+ *
+ * <p><b>INTERVIEW / SQS — onde NÃO colocar a fila:</b> não publique mensagem antes (nem no meio)
+ * deste método. O operador precisa do {@code 202 + operationId} na hora, ou {@code 409} se a
+ * parcela já estiver reservada. Reserva + operação + outbox ({@code processing_jobs}) ficam na
+ * mesma transação Postgres. A fila entra <em>depois</em> do commit, via relay do outbox — ver
+ * {@code insertAtomicCreate} e {@code CentralPortabilityWorker}.
+ */
 @Service
 public class CreatePortabilityService {
 
@@ -118,6 +127,8 @@ public class CreatePortabilityService {
               now);
 
       // Conditional UPDATE prevents lost races; loser maps to HTTP 409 (never 500).
+      // INTERVIEW / SQS: reserva continua síncrona e transacional — breakpoint bom para
+      // mostrar por que a fila não pode absorver o conflito de parcela (precisa 409 imediato).
       for (InstallmentSnapshot installment : installments) {
         if (installmentRepository.reserveIfOpen(installment.id()) != 1) {
           InstallmentStatus current =
@@ -129,6 +140,8 @@ public class CreatePortabilityService {
         }
       }
 
+      // INTERVIEW / SQS: aqui grava operação + eventos + processing_jobs (outbox) na MESMA TX.
+      // Não chame SQS.sendMessage neste método — dual-write clássico (commit≠publish).
       operationRepository.insertAtomicCreate(operation);
       operationRepository.bindIdempotencyOperation(
           IDEMPOTENCY_SCOPE, command.idempotencyKey(), operation.id());
@@ -145,6 +158,8 @@ public class CreatePortabilityService {
               LogFields.RECEIVING_ACCOUNT_MASKED,
               SensitiveData.maskAccount(command.receivingAccount().account()))
           .log("Portability operation created");
+      // Após o commit do @Transactional: relay leria o outbox e publicaria na SQS.
+      // Hoje o "consumidor" é o @Scheduled que faz claim em processing_jobs.
       return operation.id();
     } catch (InstallmentConflictException ex) {
       log.atWarn()

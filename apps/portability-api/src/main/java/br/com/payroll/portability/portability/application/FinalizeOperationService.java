@@ -79,6 +79,8 @@ public class FinalizeOperationService {
       installmentRepository.save(installment);
       operationRepository.consumeReservation(operationId, externalId, now);
     }
+    // INTERVIEW / SQS: UPDATE condicional = defesa at-least-once (mensagem SQS pode repetir).
+    // Mesmo papel da Idempotency-Key na Central + saveOutcomeIfPending aqui.
     int updated =
         operationRepository.saveOutcomeIfPending(operation, BusinessStatus.PENDENTE);
     if (updated == 0) {
@@ -134,6 +136,7 @@ public class FinalizeOperationService {
         throw new IllegalStateException("Effective account must not change on rejection");
       }
     }
+    // INTERVIEW / SQS: idempotência no reject — duplicata da mensagem não reabre efeito financeiro.
     int updated =
         operationRepository.saveOutcomeIfPending(operation, BusinessStatus.PENDENTE);
     if (updated == 0) {
