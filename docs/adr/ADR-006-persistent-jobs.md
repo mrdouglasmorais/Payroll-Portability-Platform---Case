@@ -35,7 +35,7 @@ Kafka / SQS or in-memory scheduler.
 
 Avoid dual-write (DB + `SendMessage` in one method without outbox). Mapings: visibility timeout ↔ lease; `maxReceiveCount`/DLQ ↔ `EXHAUSTED`/`REQUIRES_REVIEW`; `DelaySeconds` ↔ `next_run_at` / Retry-After; Standard queue + DB idempotency preferred for throughput.
 
-Search codebase marker: `INTERVIEW / SQS`.
+Search codebase markers: `SQS_START` (índice) or `SQS_` (todos). See [sqs-outbox-interview.md](../architecture/sqs-outbox-interview.md).
 
 ## Consequences
 Atomic enqueue with operation create; polling overhead; ops must distinguish retryable `FAILED` from `EXHAUSTED`.

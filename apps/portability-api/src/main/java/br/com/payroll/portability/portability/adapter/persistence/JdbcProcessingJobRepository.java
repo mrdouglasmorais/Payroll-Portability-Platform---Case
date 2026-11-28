@@ -40,9 +40,8 @@ public class JdbcProcessingJobRepository implements ProcessingJobRepository {
   }
 
   /**
-   * INTERVIEW / SQS: claim atômico ≈ ReceiveMessage + visibility timeout.
-   * {@code FOR UPDATE SKIP LOCKED} evita dois workers na mesma linha (como mensagem invisível).
-   * Com broker: o relay usa o mesmo padrão para publicar só outbox ainda não enviado.
+   * {@code SQS_05_RELAY_OR_CLAIM} — claim atômico ≈ ReceiveMessage + visibility timeout.
+   * {@code FOR UPDATE SKIP LOCKED} ≈ mensagem invisível. Relay usa o mesmo padrão no outbox.
    */
   @Override
   @Transactional

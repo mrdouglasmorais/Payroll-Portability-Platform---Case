@@ -197,7 +197,7 @@ Divergências conscientes do esboço PDF (ex.: agenda `OPEN` vs `ABERTA`, conta 
 
 - Autenticação do operador e controle de acesso por operação
 - Rotação de chave HMAC e mTLS entre plataforma e Central
-- Outbox + SQS (relay) no lugar do poll de `processing_jobs` — roteiro: [docs/architecture/sqs-outbox-interview.md](docs/architecture/sqs-outbox-interview.md) (marcador `INTERVIEW / SQS`)
+- Outbox + SQS (relay) no lugar do poll de `processing_jobs` — roteiro: [docs/architecture/sqs-outbox-interview.md](docs/architecture/sqs-outbox-interview.md) (busque `SQS_START` / `SQS_`)
 - Workers em lote (claim N jobs por ciclo)
 - Painel de reconciliação para `REQUIRES_REVIEW`
 - Política de retenção de dados pessoais / PII

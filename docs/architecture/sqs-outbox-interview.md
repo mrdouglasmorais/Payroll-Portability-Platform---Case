@@ -1,32 +1,44 @@
 # Fila SQS + outbox — roteiro de entrevista
 
-Marcador no código: busque `INTERVIEW / SQS` (IntelliJ → Find in Files).
+## Busca no IntelliJ
+
+| Busca | O que acha |
+| --- | --- |
+| `SQS_START` | Índice completo (javadoc em `CreatePortabilityService`) |
+| `SQS_` | Todos os marcadores do fluxo |
+| `SQS_03_OUTBOX` | Só o INSERT do outbox |
+| `SQS_06_CONSUMER` | Entrada do worker / futuro `@SqsListener` |
 
 ## Ordem dos breakpoints
 
-| # | Arquivo | O que dizer |
+| Tag | Arquivo | O que dizer |
 | --- | --- | --- |
-| 1 | `CreatePortabilityService` (reserva) | Fila **não** entra aqui. Reserva síncrona → `409` imediato. |
-| 2 | `JdbcPortabilityOperationRepository.insertAtomicCreate` (`processing_jobs`) | Outbox na mesma TX. Dual-write sem outbox = commit≠publish. |
-| 3 | `PortabilityController` (return `202`) | Operador já tem `operationId`; async só depois do commit. |
-| 4 | `JdbcProcessingJobRepository.claimNext` | Hoje: `SKIP LOCKED` + lease ≈ ReceiveMessage + visibility timeout. |
-| 5 | `CentralPortabilityWorker.tick` | Ponto certo da fila: vira `@SqsListener`; relay publica o outbox. |
-| 6 | `reschedulePoll` / `failTransient` → `EXHAUSTED` | `DelaySeconds` / DLQ (`maxReceiveCount`) ↔ retry / `REQUIRES_REVIEW`. |
-| 7 | `FinalizeOperationService.saveOutcomeIfPending` | At-least-once: UPDATE condicional + Idempotency-Key na Central. |
+| `SQS_START` | `CreatePortabilityService` | Índice da apresentação |
+| `SQS_01_NO_QUEUE_BEFORE_CREATE` | `CreatePortabilityService` | Fila **não** entra antes do create |
+| `SQS_02_SYNC_RESERVE` | `CreatePortabilityService` | Reserva síncrona → `409` imediato |
+| `SQS_03_OUTBOX_SAME_TX` | `JdbcPortabilityOperationRepository` | Outbox na mesma TX; anti dual-write |
+| `SQS_04_HTTP_202_AFTER_COMMIT` | `PortabilityController` | Operador já tem `operationId` |
+| `SQS_05_RELAY_OR_CLAIM` | `JdbcProcessingJobRepository.claimNext` | `SKIP LOCKED` ≈ visibility timeout |
+| `SQS_06_CONSUMER_ENTRY` | `CentralPortabilityWorker.tick` | Ponto certo da fila |
+| `SQS_07_CONSUMER_HANDLER` | `processClaimed` | Corpo idempotente do consumidor |
+| `SQS_08_DELAY_SECONDS` | `reschedulePoll` | `DelaySeconds` / Retry-After |
+| `SQS_09_DLQ_EXHAUSTED` | `failTransient` | DLQ / `REQUIRES_REVIEW` |
+| `SQS_10_IDEMPOTENT_CONFIRM` | `FinalizeOperationService` | At-least-once no confirm |
+| `SQS_11_IDEMPOTENT_REJECT` | `FinalizeOperationService` | At-least-once no reject |
 
 ## Fluxo alvo
 
 ```text
 POST create
-  └─ TX Postgres: reserva + operação + INSERT processing_jobs (outbox)
-  └─ 202 + operationId
+  └─ TX Postgres: reserva + operação + INSERT processing_jobs (outbox)   ← SQS_02 / SQS_03
+  └─ 202 + operationId                                                   ← SQS_04
        │
        ▼
-Relay (Scheduled SKIP LOCKED | Debezium)
+Relay (Scheduled SKIP LOCKED | Debezium)                                 ← SQS_05
   └─ SQS SendMessage  →  marca outbox publicado
        │
        ▼
-@SqsListener  →  SUBMIT / POLL Central  (idempotente)
+@SqsListener  →  SUBMIT / POLL Central  (idempotente)                    ← SQS_06 / SQS_07
 ```
 
 ## SQS checklist (falar em 30s)

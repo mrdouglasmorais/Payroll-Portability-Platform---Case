@@ -27,11 +27,25 @@ import org.springframework.transaction.annotation.Transactional;
 /**
  * Create síncrono da operação financeira.
  *
- * <p><b>INTERVIEW / SQS — onde NÃO colocar a fila:</b> não publique mensagem antes (nem no meio)
- * deste método. O operador precisa do {@code 202 + operationId} na hora, ou {@code 409} se a
- * parcela já estiver reservada. Reserva + operação + outbox ({@code processing_jobs}) ficam na
- * mesma transação Postgres. A fila entra <em>depois</em> do commit, via relay do outbox — ver
- * {@code insertAtomicCreate} e {@code CentralPortabilityWorker}.
+ * <p>{@code SQS_START} — índice dos marcadores (IntelliJ: Find in Files → {@code SQS_}):
+ *
+ * <ul>
+ *   <li>{@code SQS_01_NO_QUEUE_BEFORE_CREATE} — este serviço (não publicar antes do commit)
+ *   <li>{@code SQS_02_SYNC_RESERVE} — reserva síncrona → 409 imediato
+ *   <li>{@code SQS_03_OUTBOX_SAME_TX} — INSERT {@code processing_jobs} na mesma TX
+ *   <li>{@code SQS_04_HTTP_202_AFTER_COMMIT} — controller devolve operationId na hora
+ *   <li>{@code SQS_05_RELAY_OR_CLAIM} — claim/SKIP LOCKED ≈ ReceiveMessage
+ *   <li>{@code SQS_06_CONSUMER_ENTRY} — tick → futuro {@code @SqsListener}
+ *   <li>{@code SQS_07_CONSUMER_HANDLER} — corpo do consumidor (idempotente)
+ *   <li>{@code SQS_08_DELAY_SECONDS} — reagendar POLL / Retry-After
+ *   <li>{@code SQS_09_DLQ_EXHAUSTED} — maxReceiveCount → DLQ / REQUIRES_REVIEW
+ *   <li>{@code SQS_10_IDEMPOTENT_CONFIRM} — at-least-once no confirm
+ *   <li>{@code SQS_11_IDEMPOTENT_REJECT} — at-least-once no reject
+ * </ul>
+ *
+ * <p>{@code SQS_01_NO_QUEUE_BEFORE_CREATE}: não publique mensagem antes (nem no meio) deste
+ * método. Operador precisa de {@code 202 + operationId} ou {@code 409}. Reserva + operação +
+ * outbox na mesma TX; a fila entra <em>depois</em> do commit via relay.
  */
 @Service
 public class CreatePortabilityService {
@@ -127,8 +141,7 @@ public class CreatePortabilityService {
               now);
 
       // Conditional UPDATE prevents lost races; loser maps to HTTP 409 (never 500).
-      // INTERVIEW / SQS: reserva continua síncrona e transacional — breakpoint bom para
-      // mostrar por que a fila não pode absorver o conflito de parcela (precisa 409 imediato).
+      // SQS_02_SYNC_RESERVE — reserva síncrona/transacional; fila não absorve conflito (409 na hora).
       for (InstallmentSnapshot installment : installments) {
         if (installmentRepository.reserveIfOpen(installment.id()) != 1) {
           InstallmentStatus current =
@@ -140,8 +153,8 @@ public class CreatePortabilityService {
         }
       }
 
-      // INTERVIEW / SQS: aqui grava operação + eventos + processing_jobs (outbox) na MESMA TX.
-      // Não chame SQS.sendMessage neste método — dual-write clássico (commit≠publish).
+      // SQS_03_OUTBOX_SAME_TX — operação + eventos + processing_jobs na MESMA TX (ver insertAtomicCreate).
+      // Não chame SQS.sendMessage aqui — dual-write clássico (commit≠publish).
       operationRepository.insertAtomicCreate(operation);
       operationRepository.bindIdempotencyOperation(
           IDEMPOTENCY_SCOPE, command.idempotencyKey(), operation.id());
@@ -158,8 +171,7 @@ public class CreatePortabilityService {
               LogFields.RECEIVING_ACCOUNT_MASKED,
               SensitiveData.maskAccount(command.receivingAccount().account()))
           .log("Portability operation created");
-      // Após o commit do @Transactional: relay leria o outbox e publicaria na SQS.
-      // Hoje o "consumidor" é o @Scheduled que faz claim em processing_jobs.
+      // Após @Transactional commit: relay publica outbox → SQS; hoje o consumidor é @Scheduled+claim.
       return operation.id();
     } catch (InstallmentConflictException ex) {
       log.atWarn()

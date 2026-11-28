@@ -177,12 +177,9 @@ public class JdbcPortabilityOperationRepository implements PortabilityOperationR
           Timestamp.from(event.occurredAt()));
     }
 
-    // --- INTERVIEW / SQS (breakpoint: outbox) ---
-    // Este INSERT é o transactional outbox do lab. Na mesma TX de operação + reserva.
-    // Evolução: manter esta linha; um relay (@Scheduled SKIP LOCKED ou Debezium CDC)
-    // lê PENDING e faz SQS.sendMessage; só então marca "publicado".
-    // Erro clássico a evitar: gravar no banco E publicar SQS no mesmo método sem outbox —
-    // commit ok + publish falha = operação parada; publish ok + rollback = mensagem órfã.
+    // SQS_03_OUTBOX_SAME_TX — transactional outbox (mesma TX que operação + reserva).
+    // Relay (@Scheduled SKIP LOCKED | Debezium) lê PENDING → SQS.sendMessage → marca publicado.
+    // Dual-write sem outbox: commit ok/publish falha = parado; publish ok/rollback = órfã.
     jdbc.update(
         """
         INSERT INTO processing_jobs (

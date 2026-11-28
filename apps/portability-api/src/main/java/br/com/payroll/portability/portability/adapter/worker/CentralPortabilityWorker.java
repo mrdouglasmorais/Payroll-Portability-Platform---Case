@@ -33,11 +33,9 @@ import org.springframework.stereotype.Component;
 /**
  * Worker que hoje faz polling de {@code processing_jobs} (lease + SKIP LOCKED).
  *
- * <p><b>INTERVIEW / SQS — ponto certo da fila:</b> substituir este claim periódico por
- * consumidores {@code @SqsListener} (Spring Cloud AWS) que executam SUBMIT e POLL na Central.
- * O outbox ({@code processing_jobs}) continua sendo gravado no create; um relay publica na SQS.
- * Não mova a fila para antes do create — ver {@link
- * br.com.payroll.portability.portability.application.CreatePortabilityService}.
+ * <p>{@code SQS_06_CONSUMER_ENTRY} — ponto certo da fila: substituir o claim periódico por
+ * {@code @SqsListener} (SUBMIT/POLL). Outbox continua no create; relay publica na SQS. Não mova
+ * a fila para antes do create — ver {@code SQS_START} / {@code SQS_01_NO_QUEUE_BEFORE_CREATE}.
  */
 @Component
 public class CentralPortabilityWorker {
@@ -80,16 +78,13 @@ public class CentralPortabilityWorker {
   }
 
   /**
-   * INTERVIEW / SQS (breakpoint: entrada do consumidor).
+   * {@code SQS_06_CONSUMER_ENTRY} — breakpoint: entrada do consumidor.
    *
-   * <p>Hoje: poll da tabela outbox. Com SQS: este método vira {@code @SqsListener}; o relay
-   * publica após o commit do create. Práticas: long polling {@code WaitTimeSeconds=20}, lote de
-   * até 10 msgs, visibility timeout &gt; tempo de processamento (~7s+; estender com
-   * ChangeMessageVisibility se POLL alongar). Limite concorrência dos listeners para não derrubar
-   * a Central; autoscale ECS/K8s por {@code ApproximateNumberOfMessagesVisible}.
-   *
-   * <p>Standard vs FIFO: Standard + idempotência no banco (já temos) escala melhor; FIFO com
-   * {@code MessageGroupId=operationId} ordena por operação mas tem teto de vazão.
+   * <p>Hoje: poll do outbox. Com SQS: vira {@code @SqsListener} após relay. Práticas:
+   * {@code WaitTimeSeconds=20}, batch 10, visibility timeout &gt; processamento (~7s+;
+   * ChangeMessageVisibility se POLL alongar). Limite concorrência; autoscale por
+   * {@code ApproximateNumberOfMessagesVisible}. Standard + idempotência no banco (preferido);
+   * FIFO {@code MessageGroupId=operationId} só se ordem rígida.
    */
   @Scheduled(fixedDelayString = "${app.central.worker-tick:PT1S}")
   public void tick() {
@@ -98,7 +93,7 @@ public class CentralPortabilityWorker {
     }
     Instant now = clock.instant();
     Instant leaseUntil = now.plus(properties.getLeaseDuration());
-    // leaseUntil ≈ visibility timeout da SQS (mensagem invisível enquanto processa).
+    // SQS_05_RELAY_OR_CLAIM — leaseUntil ≈ visibility timeout (mensagem invisível enquanto processa).
     jobRepository
         .claimNext(workerId, now, leaseUntil)
         .ifPresent(
@@ -108,7 +103,7 @@ public class CentralPortabilityWorker {
             });
   }
 
-  /** INTERVIEW / SQS: corpo do @SqsListener — at-least-once ⇒ deve permanecer idempotente. */
+  /** {@code SQS_07_CONSUMER_HANDLER} — corpo do @SqsListener; at-least-once ⇒ idempotente. */
   void processClaimed(ProcessingJob job) {
     Observation observation =
         Observation.createNotStarted("portability.job", observationRegistry)
@@ -303,8 +298,8 @@ public class CentralPortabilityWorker {
   }
 
   /**
-   * INTERVIEW / SQS: equivalente a reenviar com {@code DelaySeconds} (até 15 min) respeitando
-   * Retry-After da Central — evita busy-poll. Alternativa: mensagem POLL separada na fila.
+   * {@code SQS_08_DELAY_SECONDS} — reenviar com DelaySeconds (até 15 min) / Retry-After; evita
+   * busy-poll. Alternativa: mensagem POLL separada na fila.
    */
   private void reschedulePoll(ProcessingJob job, String error, Duration delayOverride) {
     Duration delay = delayOverride == null ? properties.getPollDelay() : delayOverride;
@@ -335,8 +330,7 @@ public class CentralPortabilityWorker {
     String sanitized = sanitizeError(error);
     finalizeOperationService.recordIntegrationFailureWithFence(
         job.operationId(), job.id(), job.fenceToken(), owner(job), sanitized);
-    // INTERVIEW / SQS: maxReceiveCount → DLQ. EXHAUSTED aqui = REQUIRES_REVIEW na API
-    // (equivalente a mensagem na DLQ para revisão humana — não é REJEITADA de negócio).
+    // SQS_09_DLQ_EXHAUSTED — maxReceiveCount → DLQ; EXHAUSTED = REQUIRES_REVIEW (≠ REJEITADA).
     if (attempts >= properties.getMaxAttempts()) {
       jobRepository.markExhausted(
           job.id(), job.fenceToken(), sanitized, code.name(), now);

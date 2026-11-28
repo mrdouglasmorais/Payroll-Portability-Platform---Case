@@ -25,4 +25,4 @@ NOT_RUN (comentários/docs only).
 
 ## Remaining risks
 
-- Comentários podem envelhecer se o worker mudar de pacote — manter marcador `INTERVIEW / SQS`.
+- Comentários podem envelhecer se o worker mudar de pacote — manter marcadores `SQS_START` / `SQS_01`…`SQS_11`.
