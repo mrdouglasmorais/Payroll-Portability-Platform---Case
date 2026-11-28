@@ -112,7 +112,14 @@ public class CentralPortabilityWorker {
   void processClaimed(ProcessingJob job) {
     Observation observation =
         Observation.createNotStarted("portability.job", observationRegistry)
-            .lowCardinalityKeyValue("job.type", job.jobType());
+            .lowCardinalityKeyValue("job.type", job.jobType())
+            // Span attrs only (not metric labels) — enables Tempo TraceQL by correlation.id
+            .highCardinalityKeyValue("operation.id", job.operationId().toString());
+    operationRepository
+        .findById(job.operationId())
+        .map(PortabilityOperation::correlationId)
+        .filter(c -> c != null && !c.isBlank())
+        .ifPresent(c -> observation.highCardinalityKeyValue("correlation.id", c));
     observation.start();
     String outcome = "error";
     try (Observation.Scope scope = observation.openScope()) {

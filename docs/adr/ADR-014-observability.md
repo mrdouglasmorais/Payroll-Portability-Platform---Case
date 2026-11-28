@@ -17,7 +17,7 @@ Operators need correlation across HTTP and async workers, low-cardinality metric
 |---|---|
 | OTLP log exporter instead of stdout JSON | Couples CI/runtime to collector; stdout ECS is greppable and shippable later |
 | OpenTelemetry Java Agent only | Harder to reason about in Boot tests; starter is first-class in Boot 4.2 |
-| Full Sentinel Tempo/Loki/Keycloak Compose from day one | Too heavy for CI; LGTM covers lab traces/logs/metrics in one image |
+| Full Sentinel Tempo/Loki/Keycloak Compose from day one | Too heavy for CI; LGTM covers lab traces/metrics; **logs stay on stdout** (Loki panel removed — no OTLP log ingest) |
 | High-cardinality metric labels (`operationId`) | Explodes series; IDs stay in MDC/spans only |
 
 ## Consequences

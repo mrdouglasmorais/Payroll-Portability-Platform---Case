@@ -35,20 +35,20 @@ Sem Docker (JDK 25 + 2 Postgres + pnpm): [docs/dev/maven.md](docs/dev/maven.md) 
 
 ## Observabilidade local
 
-Compose sobe `otel-lgtm` (Grafana + Tempo + Loki + OTLP em `:4318`). Apps exportam traces/métricas via OTLP; logs vão em **JSON ECS no stdout** (um evento por transição — sem spam).
+Compose sobe `otel-lgtm` (Grafana + Tempo + OTLP em `:4318`). Apps exportam traces/métricas via OTLP; logs vão em **JSON ECS no stdout** (ADR-014 — **sem Loki/OTLP logs**).
 
 ```bash
 # Já coberto por: docker compose up --build -d
 open http://127.0.0.1:3000   # admin / valor de GRAFANA_ADMIN_PASSWORD
 ```
 
-Dashboard home no Grafana: **Portability — Traceability** (ordem fixa saúde → throughput → outcomes → worker → latência → Tempo → logs → USE). Compacto: **Portability — Ops**.
+Dashboard home: **Portability — Traceability** (saúde → throughput/error rates → outcomes → worker → latência → Tempo → **correlationId/stdout** → USE). Compacto: **Portability — Ops**.
 
-Como achar gaps (mesma ordem do board):
+Como achar gaps:
 
-1. **Throughput / erros** — painéis RED do dashboard (ou Prometheus `:9090` scrape opcional).
-2. **Trace** — seção Tempo / Explore → `portability.job` (API→Central no mesmo `traceId`).
-3. **Logs** — `docker compose logs portability-api | rg '"event"|<traceId>'` (ECS stdout; sem OTLP logs).
+1. **Throughput / error %** — painéis RED + ratio 5xx / Central fail (ou Prometheus `:9090`).
+2. **Trace** — Tempo → `portability.job` (attrs `correlation.id` / `operation.id`).
+3. **Logs** — variável `correlationId` no Grafana + `docker compose logs portability-api | rg -F '<correlationId>'`.
 
 Catálogo: [docs/architecture/observability.md](docs/architecture/observability.md). IDE texto: `SPRING_PROFILES_ACTIVE=local`.
 
@@ -249,7 +249,7 @@ Somente dependências de produto/teste relevantes ao case (não lista transitiva
 | Playwright | E2E do console contra stack Compose |
 | @axe-core/playwright | Smoke de acessibilidade (não certificação WCAG integral) |
 
-Stack de observabilidade local (Grafana/Tempo/Loki via `otel-lgtm`, Prometheus scrape) está no Compose; não são libs da aplicação.
+Stack de observabilidade local (Grafana/Tempo via `otel-lgtm`, Prometheus scrape; logs = stdout ECS) está no Compose; não são libs da aplicação.
 
 ## Harness de IA
 
