@@ -11,4 +11,4 @@ Validate beneficiary, consent, distinct eligible installments and destination; r
 Concurrent competing operations cannot reserve same installment; invalid selection rejected.
 
 ## Evidence
-M2 domain create + M4 HTTP/worker: `CreatePortabilityServiceTest`, `PortabilityApiWebTest`, `CentralPortabilityWorkerTest`.
+M2 domain create + M4 HTTP/worker: `CreatePortabilityServiceIT`, `PortabilityApiWebIT`, `CentralPortabilityWorkerIT`.

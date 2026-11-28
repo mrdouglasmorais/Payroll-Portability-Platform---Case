@@ -116,6 +116,40 @@
         <!-- Invoked by git hooks / CI quality job: ./mvnw -B spotless:check -->
       </plugin>
       <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-surefire-plugin</artifactId>
+        <configuration>
+          <includes>
+            <include>**/*Test.java</include>
+          </includes>
+          <excludes>
+            <exclude>**/*IT.java</exclude>
+          </excludes>
+          <trimStackTrace>true</trimStackTrace>
+          <reportFormat>plain</reportFormat>
+        </configuration>
+      </plugin>
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-failsafe-plugin</artifactId>
+        <executions>
+          <execution>
+            <goals>
+              <goal>integration-test</goal>
+              <goal>verify</goal>
+            </goals>
+          </execution>
+        </executions>
+        <configuration>
+          <includes>
+            <include>**/*IT.java</include>
+          </includes>
+          <argLine>@{argLine}</argLine>
+          <trimStackTrace>true</trimStackTrace>
+          <reportFormat>plain</reportFormat>
+        </configuration>
+      </plugin>
+      <plugin>
         <groupId>org.jacoco</groupId>
         <artifactId>jacoco-maven-plugin</artifactId>
         <version>${jacoco.version}</version>
@@ -137,7 +171,7 @@
           </execution>
           <execution>
             <id>jacoco-report</id>
-            <phase>test</phase>
+            <phase>verify</phase>
             <goals>
               <goal>report</goal>
             </goals>
@@ -170,7 +204,16 @@
 
   <profiles>
     <profile>
+      <id>unit</id>
+      <properties>
+        <skipITs>true</skipITs>
+      </properties>
+    </profile>
+    <profile>
       <id>mutation</id>
+      <properties>
+        <skipITs>true</skipITs>
+      </properties>
       <build>
         <plugins>
           <plugin>
@@ -193,8 +236,13 @@
                 <param>br.com.payroll.central.integrity.HmacProperties</param>
               </excludedClasses>
               <targetTests>
-                <param>br.com.payroll.central.*</param>
+                <param>br.com.payroll.central.application.*</param>
+                <param>br.com.payroll.central.integrity.*</param>
               </targetTests>
+              <excludedTestClasses>
+                <param>**.*IT</param>
+                <param>**.ArchitectureTest</param>
+              </excludedTestClasses>
               <mutators>
                 <mutator>DEFAULTS</mutator>
               </mutators>
@@ -202,11 +250,13 @@
                 <outputFormat>HTML</outputFormat>
                 <outputFormat>XML</outputFormat>
               </outputFormats>
+              <reportsDirectory>${project.build.directory}/pit-reports</reportsDirectory>
               <timestampedReports>false</timestampedReports>
-              <failWhenNoMutations>false</failWhenNoMutations>
-              <mutationThreshold>60</mutationThreshold>
+              <failWhenNoMutations>true</failWhenNoMutations>
+              <mutationThreshold>55</mutationThreshold>
+              <verbose>false</verbose>
             </configuration>
-            <!-- Explicit only: ./mvnw -B -Pmutation org.pitest:pitest-maven:mutationCoverage -->
+            <!-- ./mvnw -B -Pmutation clean test org.pitest:pitest-maven:mutationCoverage -->
           </plugin>
         </plugins>
       </build>

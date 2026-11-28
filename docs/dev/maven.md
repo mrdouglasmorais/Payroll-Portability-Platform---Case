@@ -2,48 +2,77 @@
 
 Cada serviço tem **Maven Wrapper** próprio (`apps/*/mvnw`). Não há POM multi-módulo na raiz. JDK alvo: **Temurin 25** (CI e Dockerfiles).
 
+## Organização dos testes
+
+| Tipo | Sufixo | Plugin | Docker? | Uso |
+|---|---|---|---|---|
+| Unit | `*Test.java` | Surefire | Não | Domínio, HMAC, mocks |
+| Integration | `*IT.java` | Failsafe | Sim (Testcontainers) | Spring + Postgres real |
+| Mutation | perfil `-Pmutation` | PITest | Não | Só drivers unitários no domínio |
+
+Logs de teste são **plain WARN** (`src/test/resources/logback-test.xml` + `application.properties`) — sem JSON ECS barulhento.
+
+## Atalhos (raiz)
+
+```bash
+./scripts/quality-unit.sh portability-api      # só *Test
+./scripts/quality-it.sh portability-api        # só *IT (Docker)
+./scripts/quality-verify.sh                    # unit + IT + Jacoco ≥80% (ambos módulos)
+./scripts/quality-verify.sh portability-api
+./scripts/quality-mutation.sh portability-api  # PITest domínio; HTML em target/pit-reports/
+./scripts/quality-mutation.sh central-simulator
+./scripts/install-git-hooks.sh                 # pre-commit format / pre-push clean verify
+```
+
 ## Portability API
 
 ```bash
 cd apps/portability-api
 
-./mvnw -B verify                 # testes + Jacoco ≥80% + package (CI)
-./mvnw -B clean verify           # limpa target/ antes
-./mvnw -B test                   # só unit/IT (+ relatório Jacoco em target/site/jacoco)
-./mvnw -B spotless:apply         # formata Java (Google AOSP, ratchet vs origin/main)
-./mvnw -B spotless:check         # falha se formatação divergir
+./mvnw -B -Punit test            # unit only
+./mvnw -B verify                 # unit + IT + Jacoco ≥80% + package
+./mvnw -B clean verify           # limpa target/ antes (evita "Application 2.class")
+./mvnw -B spotless:apply
+./mvnw -B spotless:check
 ./mvnw -B -Pmutation clean test org.pitest:pitest-maven:mutationCoverage
-./mvnw -B -Dtest=ArchitectureTest,PortabilityTelemetryCommitTest test
-./mvnw -B -DskipTests package    # jar sem testes
-./mvnw spring-boot:run           # sobe em :8080 (precisa Postgres plataforma)
+./mvnw -B -Dtest=ArchitectureTest,HmacSignerTest test
+./mvnw -B -Dit.test=PortabilityApiWebIT,CreatePortabilityServiceIT verify
+./mvnw -B -DskipTests package
+./mvnw spring-boot:run           # :8080
 ```
 
-Variáveis típicas: ver `.env.example` e README raiz (seção *sem Docker*).
+Relatórios:
+
+- Jacoco: `target/site/jacoco/index.html`
+- Surefire: `target/surefire-reports/`
+- Failsafe: `target/failsafe-reports/`
+- PITest: `target/pit-reports/index.html`
 
 ## Central simulator
 
 ```bash
 cd apps/central-simulator
 
-./mvnw -B verify                 # testes + Jacoco ≥80%
+./mvnw -B -Punit test
+./mvnw -B verify
 ./mvnw -B clean verify
-./mvnw -B test
 ./mvnw -B spotless:apply
 ./mvnw -B spotless:check
 ./mvnw -B -Pmutation clean test org.pitest:pitest-maven:mutationCoverage
-./mvnw -B -Dtest=CentralHmacIntegrationTest,FaultSelectorTest test
+./mvnw -B -Dtest=FaultSelectorTest,HmacCanonicalTest test
+./mvnw -B -Dit.test=CentralHmacIT verify
 ./mvnw -B -DskipTests package
-./mvnw spring-boot:run           # sobe em :8081 (precisa Postgres central)
+./mvnw spring-boot:run           # :8081
 ```
 
 ## Quality gates
 
 | Gate | Onde | Notas |
 |---|---|---|
-| Spotless | pre-commit + CI `spotless:check` | Só arquivos mudados vs `origin/main` (`ratchetFrom`) |
-| Jacoco line ≥ 80% | `mvn verify` + pre-push + CI | Exclui Application, config, DTOs |
-| PITest (domínio) | perfil `-Pmutation` + job CI em `main` / label `mutation` | Threshold soft 60% no domínio |
-| Hooks | `./scripts/install-git-hooks.sh` | `core.hooksPath=.githooks` |
+| Spotless | pre-commit + CI `spotless:check` | `ratchetFrom origin/main` |
+| Jacoco line ≥ 80% | `mvn verify` + pre-push + CI | Unit **+** IT combinados |
+| PITest (domínio) | `-Pmutation` + CI `main` / label `mutation` | Threshold 55% (unit drivers); HTML em `target/pit-reports/` |
+| Hooks | `./scripts/install-git-hooks.sh` | pre-push usa `clean verify` |
 
 Pular pre-push uma vez: `SKIP_QUALITY_HOOKS=1 git push`.
 
@@ -54,15 +83,12 @@ Pular pre-push uma vez: `SKIP_QUALITY_HOOKS=1 git push`.
 ./apps/central-simulator/mvnw -B -f apps/central-simulator/pom.xml verify
 ```
 
-CI usa o mesmo padrão (`./mvnw -B verify` dentro de cada app directory).
-
-## Pré-requisitos de teste
+## Pré-requisitos
 
 | Necessidade | Motivo |
 |---|---|
-| Docker disponível | Testcontainers (PostgreSQL real nos ITs) |
+| Docker | Failsafe `*IT` (Testcontainers) |
 | Java 25 | `java.version` nos POMs |
-| Sem containers API nas portas 8080/8081 | Conflito se for rodar `spring-boot:run` local |
 
 ## O que não documentar como “Maven”
 
