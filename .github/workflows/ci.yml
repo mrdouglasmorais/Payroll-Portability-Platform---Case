@@ -95,19 +95,11 @@ jobs:
       - name: Summarize mutation score
         if: always()
         run: |
-          if [[ -f target/pit-reports/mutations.xml ]]; then
-            python3 -c 'import xml.etree.ElementTree as ET; r=ET.parse("target/pit-reports/mutations.xml").getroot(); k=s=n=t=0
-for m in r.iter("mutation"):
- t+=1; st=(m.get("status") or "").upper()
- if st=="KILLED": k+=1
- elif st=="SURVIVED": s+=1
- elif st=="NO_COVERAGE": n+=1
- den=k+s; pct=(k/den*100) if den else 0.0
- print(f"Mutations total={t} killed={k} survived={s} no_coverage={n}")
- print(f"Mutation score={pct:.1f}% (threshold 55%)")'
-          else
+          if [[ ! -f target/pit-reports/mutations.xml ]]; then
             echo "No mutations.xml — see pit-reports artifact"
+            exit 0
           fi
+          python3 -c "import xml.etree.ElementTree as ET; r=ET.parse('target/pit-reports/mutations.xml').getroot(); vals=[(m.get('status') or '').upper() for m in r.iter('mutation')]; k=vals.count('KILLED'); s=vals.count('SURVIVED'); n=vals.count('NO_COVERAGE'); t=len(vals); d=k+s; p=(k/d*100) if d else 0.0; print(f'Mutations total={t} killed={k} survived={s} no_coverage={n}'); print(f'Mutation score={p:.1f}% (threshold 55%)')"
 
   frontend:
     runs-on: ubuntu-latest
