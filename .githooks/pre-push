@@ -1,0 +1,40 @@
+#!/usr/bin/env bash
+# Before push: Maven verify (tests + Jacoco line coverage ≥ 80%).
+# Skip with: SKIP_QUALITY_HOOKS=1 git push
+set -euo pipefail
+
+if [[ "${SKIP_QUALITY_HOOKS:-}" == "1" ]]; then
+  echo "[pre-push] SKIP_QUALITY_HOOKS=1 — skipping verify"
+  exit 0
+fi
+
+ROOT="$(git rev-parse --show-toplevel)"
+cd "$ROOT"
+
+changed="$(git diff --name-only origin/main...HEAD 2>/dev/null || true)"
+run_api=0
+run_central=0
+
+if [[ -z "${changed}" ]]; then
+  run_api=1
+  run_central=1
+else
+  echo "${changed}" | grep -q '^apps/portability-api/' && run_api=1 || true
+  echo "${changed}" | grep -q '^apps/central-simulator/' && run_central=1 || true
+  echo "${changed}" | grep -Eq '^\.githooks/|^\.github/|^contracts/' && {
+    run_api=1
+    run_central=1
+  } || true
+fi
+
+if [[ "${run_api}" -eq 1 ]]; then
+  echo "[pre-push] verify portability-api (tests + Jacoco ≥80%)"
+  (cd apps/portability-api && ./mvnw -B verify)
+fi
+
+if [[ "${run_central}" -eq 1 ]]; then
+  echo "[pre-push] verify central-simulator (tests + Jacoco ≥80%)"
+  (cd apps/central-simulator && ./mvnw -B verify)
+fi
+
+exit 0

@@ -1,0 +1,29 @@
+#!/usr/bin/env bash
+# Fast local gate: Spotless on touched Java modules + oxlint for web.
+# Coverage (≥80%) and mutation stay on verify / pre-push / CI.
+set -euo pipefail
+
+ROOT="$(git rev-parse --show-toplevel)"
+cd "$ROOT"
+
+staged="$(git diff --cached --name-only --diff-filter=ACMR || true)"
+[ -z "${staged}" ] && exit 0
+
+if printf '%s\n' "${staged}" | grep -Eq '^apps/portability-api/.*\.(java)$|^apps/portability-api/pom\.xml$'; then
+  echo "[pre-commit] Spotless apply — portability-api"
+  (cd apps/portability-api && ./mvnw -q spotless:apply)
+  git add -u -- apps/portability-api
+fi
+
+if printf '%s\n' "${staged}" | grep -Eq '^apps/central-simulator/.*\.(java)$|^apps/central-simulator/pom\.xml$'; then
+  echo "[pre-commit] Spotless apply — central-simulator"
+  (cd apps/central-simulator && ./mvnw -q spotless:apply)
+  git add -u -- apps/central-simulator
+fi
+
+if printf '%s\n' "${staged}" | grep -Eq '^apps/web/.*\.(ts|tsx)$|^apps/web/package\.json$'; then
+  echo "[pre-commit] oxlint — apps/web"
+  (cd apps/web && pnpm exec oxlint --quiet)
+fi
+
+exit 0

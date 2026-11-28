@@ -47,160 +47,163 @@ import org.springframework.web.server.ResponseStatusException;
 @Validated
 public class PortabilityController {
 
-  private final CreatePortabilityService createService;
-  private final PortabilityOperationRepository operationRepository;
-  private final ProcessingJobRepository jobRepository;
-  private final BeneficiaryRepository beneficiaryRepository;
+    private final CreatePortabilityService createService;
+    private final PortabilityOperationRepository operationRepository;
+    private final ProcessingJobRepository jobRepository;
+    private final BeneficiaryRepository beneficiaryRepository;
 
-  public PortabilityController(
-      CreatePortabilityService createService,
-      PortabilityOperationRepository operationRepository,
-      ProcessingJobRepository jobRepository,
-      BeneficiaryRepository beneficiaryRepository) {
-    this.createService = createService;
-    this.operationRepository = operationRepository;
-    this.jobRepository = jobRepository;
-    this.beneficiaryRepository = beneficiaryRepository;
-  }
-
-  @GetMapping("/api/v1/operacoes-portabilidade")
-  public OperationPageResponse list(
-      @RequestParam("beneficiarioId") @NotBlank @Size(max = 128) String beneficiarioId,
-      @RequestParam(value = "page", defaultValue = "0") @Min(0) int page,
-      @RequestParam(value = "size", defaultValue = "10") @Min(1) @Max(100) int size) {
-    OperationPage result =
-        operationRepository.pageByBeneficiaryExternalRef(beneficiarioId.trim(), page, size);
-    return new OperationPageResponse(
-        result.items().stream().map(this::toListItem).toList(),
-        result.page(),
-        result.size(),
-        result.totalElements(),
-        result.totalPages(),
-        result.hasNext(),
-        result.hasPrevious());
-  }
-
-  @PostMapping("/api/v1/operacoes-portabilidade")
-  public ResponseEntity<CreatePortabilityResponse> create(
-      @Valid @RequestBody CreatePortabilityRequest body,
-      @RequestHeader("Idempotency-Key") @NotBlank @Size(max = 128) String idempotencyKey,
-      @RequestHeader(value = "X-Correlation-Id", required = false) @Size(max = 128)
-          String correlationId) {
-    Set<String> parcelaSet = new LinkedHashSet<>(body.parcelas());
-    if (parcelaSet.size() != body.parcelas().size()) {
-      throw new DomainException("Parcelas duplicadas na requisição");
+    public PortabilityController(
+            CreatePortabilityService createService,
+            PortabilityOperationRepository operationRepository,
+            ProcessingJobRepository jobRepository,
+            BeneficiaryRepository beneficiaryRepository) {
+        this.createService = createService;
+        this.operationRepository = operationRepository;
+        this.jobRepository = jobRepository;
+        this.beneficiaryRepository = beneficiaryRepository;
     }
 
-    UUID beneficiaryId =
-        beneficiaryRepository
-            .findIdByExternalRef(body.beneficiarioId())
-            .orElseThrow(
-                () ->
-                    new ResponseStatusException(
-                        HttpStatus.BAD_REQUEST, "Beneficiário desconhecido"));
-
-    ReceivingAccount account =
-        new ReceivingAccount(
-            body.contaRecebimento().banco(),
-            body.contaRecebimento().agencia(),
-            body.contaRecebimento().conta());
-
-    String corr =
-        correlationId == null || correlationId.isBlank()
-            ? UUID.randomUUID().toString()
-            : correlationId;
-    String hash =
-        RequestHash.forPortability(
-            body.beneficiarioId(), parcelaSet, body.credorCessionario(), account);
-
-    // SQS_04_HTTP_202_AFTER_COMMIT — create já commitou reserva+outbox; 202 na hora.
-    // Worker/SQS só depois. Breakpoint: "operador já tem operationId".
-    UUID operationId =
-        createService.create(
-            new PortabilityCommand(
-                beneficiaryId,
-                parcelaSet,
-                body.credorCessionario(),
-                account,
-                idempotencyKey,
-                corr,
-                hash));
-
-    return ResponseEntity.accepted()
-        .body(new CreatePortabilityResponse(operationId.toString()));
-  }
-
-  @GetMapping("/api/v1/operacoes-portabilidade/{operationId}")
-  public OperationStatusResponse status(@PathVariable UUID operationId) {
-    PortabilityOperation operation =
-        operationRepository
-            .findById(operationId)
-            .orElseThrow(
-                () -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Não encontrado"));
-    boolean efetivada = operation.businessStatus() == BusinessStatus.CONFIRMADA;
-    return new OperationStatusResponse(
-        operation.id().toString(),
-        operation.businessStatus().name(),
-        operation.rejectionReason(),
-        operation.correlationId(),
-        operation.centralProtocol(),
-        ReceivingAccountView.masked(operation.receivingAccount()),
-        efetivada,
-        processingView(operationId));
-  }
-
-  @GetMapping("/api/v1/operacoes-portabilidade/{operationId}/eventos")
-  public List<OperationEventResponse> events(@PathVariable UUID operationId) {
-    if (operationRepository.findById(operationId).isEmpty()) {
-      throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Não encontrado");
+    @GetMapping("/api/v1/operacoes-portabilidade")
+    public OperationPageResponse list(
+            @RequestParam("beneficiarioId") @NotBlank @Size(max = 128) String beneficiarioId,
+            @RequestParam(value = "page", defaultValue = "0") @Min(0) int page,
+            @RequestParam(value = "size", defaultValue = "10") @Min(1) @Max(100) int size) {
+        OperationPage result =
+                operationRepository.pageByBeneficiaryExternalRef(beneficiarioId.trim(), page, size);
+        return new OperationPageResponse(
+                result.items().stream().map(this::toListItem).toList(),
+                result.page(),
+                result.size(),
+                result.totalElements(),
+                result.totalPages(),
+                result.hasNext(),
+                result.hasPrevious());
     }
-    return operationRepository.listEvents(operationId).stream()
-        .map(
-            event ->
-                new OperationEventResponse(
-                    event.eventType(),
-                    event.sequenceNo(),
-                    event.occurredAt().toString(),
-                    event.description()))
-        .toList();
-  }
 
-  private OperationListItemResponse toListItem(OperationSummary summary) {
-    boolean efetivada = summary.businessStatus() == BusinessStatus.CONFIRMADA;
-    return new OperationListItemResponse(
-        summary.id().toString(),
-        summary.businessStatus().name(),
-        summary.createdAt().toString(),
-        summary.correlationId(),
-        summary.centralProtocol(),
-        ReceivingAccountView.masked(summary.receivingAccount()),
-        efetivada);
-  }
+    @PostMapping("/api/v1/operacoes-portabilidade")
+    public ResponseEntity<CreatePortabilityResponse> create(
+            @Valid @RequestBody CreatePortabilityRequest body,
+            @RequestHeader("Idempotency-Key") @NotBlank @Size(max = 128) String idempotencyKey,
+            @RequestHeader(value = "X-Correlation-Id", required = false) @Size(max = 128)
+                    String correlationId) {
+        Set<String> parcelaSet = new LinkedHashSet<>(body.parcelas());
+        if (parcelaSet.size() != body.parcelas().size()) {
+            throw new DomainException("Parcelas duplicadas na requisição");
+        }
 
-  private ProcessingStatusResponse processingView(UUID operationId) {
-    ProcessingJob job = jobRepository.findByOperationId(operationId).orElse(null);
-    if (job == null) {
-      return new ProcessingStatusResponse("UNKNOWN", 0, null, false);
+        UUID beneficiaryId =
+                beneficiaryRepository
+                        .findIdByExternalRef(body.beneficiarioId())
+                        .orElseThrow(
+                                () ->
+                                        new ResponseStatusException(
+                                                HttpStatus.BAD_REQUEST,
+                                                "Beneficiário desconhecido"));
+
+        ReceivingAccount account =
+                new ReceivingAccount(
+                        body.contaRecebimento().banco(),
+                        body.contaRecebimento().agencia(),
+                        body.contaRecebimento().conta());
+
+        String corr =
+                correlationId == null || correlationId.isBlank()
+                        ? UUID.randomUUID().toString()
+                        : correlationId;
+        String hash =
+                RequestHash.forPortability(
+                        body.beneficiarioId(), parcelaSet, body.credorCessionario(), account);
+
+        // SQS_04_HTTP_202_AFTER_COMMIT — create já commitou reserva+outbox; 202 na hora.
+        // Worker/SQS só depois. Breakpoint: "operador já tem operationId".
+        UUID operationId =
+                createService.create(
+                        new PortabilityCommand(
+                                beneficiaryId,
+                                parcelaSet,
+                                body.credorCessionario(),
+                                account,
+                                idempotencyKey,
+                                corr,
+                                hash));
+
+        return ResponseEntity.accepted()
+                .body(new CreatePortabilityResponse(operationId.toString()));
     }
-    TechnicalJobStatus tech = job.technicalStatus();
-    String status;
-    boolean requiresAction = false;
-    if (tech == TechnicalJobStatus.EXHAUSTED) {
-      status = "REQUIRES_REVIEW";
-      requiresAction = true;
-    } else if (tech == TechnicalJobStatus.SUCCEEDED) {
-      status = "SUCCEEDED";
-    } else if (tech == TechnicalJobStatus.RUNNING) {
-      status = "RUNNING";
-    } else if (tech == TechnicalJobStatus.FAILED
-        || (tech == TechnicalJobStatus.PENDING
-            && job.attemptCount() > 0
-            && job.lastError() != null)) {
-      status = "RETRYING";
-    } else {
-      status = "PENDING";
+
+    @GetMapping("/api/v1/operacoes-portabilidade/{operationId}")
+    public OperationStatusResponse status(@PathVariable UUID operationId) {
+        PortabilityOperation operation =
+                operationRepository
+                        .findById(operationId)
+                        .orElseThrow(
+                                () ->
+                                        new ResponseStatusException(
+                                                HttpStatus.NOT_FOUND, "Não encontrado"));
+        boolean efetivada = operation.businessStatus() == BusinessStatus.CONFIRMADA;
+        return new OperationStatusResponse(
+                operation.id().toString(),
+                operation.businessStatus().name(),
+                operation.rejectionReason(),
+                operation.correlationId(),
+                operation.centralProtocol(),
+                ReceivingAccountView.masked(operation.receivingAccount()),
+                efetivada,
+                processingView(operationId));
     }
-    return new ProcessingStatusResponse(
-        status, job.attemptCount(), job.lastErrorCode(), requiresAction);
-  }
+
+    @GetMapping("/api/v1/operacoes-portabilidade/{operationId}/eventos")
+    public List<OperationEventResponse> events(@PathVariable UUID operationId) {
+        if (operationRepository.findById(operationId).isEmpty()) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Não encontrado");
+        }
+        return operationRepository.listEvents(operationId).stream()
+                .map(
+                        event ->
+                                new OperationEventResponse(
+                                        event.eventType(),
+                                        event.sequenceNo(),
+                                        event.occurredAt().toString(),
+                                        event.description()))
+                .toList();
+    }
+
+    private OperationListItemResponse toListItem(OperationSummary summary) {
+        boolean efetivada = summary.businessStatus() == BusinessStatus.CONFIRMADA;
+        return new OperationListItemResponse(
+                summary.id().toString(),
+                summary.businessStatus().name(),
+                summary.createdAt().toString(),
+                summary.correlationId(),
+                summary.centralProtocol(),
+                ReceivingAccountView.masked(summary.receivingAccount()),
+                efetivada);
+    }
+
+    private ProcessingStatusResponse processingView(UUID operationId) {
+        ProcessingJob job = jobRepository.findByOperationId(operationId).orElse(null);
+        if (job == null) {
+            return new ProcessingStatusResponse("UNKNOWN", 0, null, false);
+        }
+        TechnicalJobStatus tech = job.technicalStatus();
+        String status;
+        boolean requiresAction = false;
+        if (tech == TechnicalJobStatus.EXHAUSTED) {
+            status = "REQUIRES_REVIEW";
+            requiresAction = true;
+        } else if (tech == TechnicalJobStatus.SUCCEEDED) {
+            status = "SUCCEEDED";
+        } else if (tech == TechnicalJobStatus.RUNNING) {
+            status = "RUNNING";
+        } else if (tech == TechnicalJobStatus.FAILED
+                || (tech == TechnicalJobStatus.PENDING
+                        && job.attemptCount() > 0
+                        && job.lastError() != null)) {
+            status = "RETRYING";
+        } else {
+            status = "PENDING";
+        }
+        return new ProcessingStatusResponse(
+                status, job.attemptCount(), job.lastErrorCode(), requiresAction);
+    }
 }
