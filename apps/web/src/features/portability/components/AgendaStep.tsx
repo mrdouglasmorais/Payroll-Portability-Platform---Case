@@ -96,7 +96,7 @@ export function AgendaStep({
                     const checked = selected.includes(item.parcelaId)
                     return (
                       <tr key={item.parcelaId} data-disabled={!selectable}>
-                        <td className="col-check">
+                        <td className="col-check" data-label="Seleção">
                           <input
                             type="checkbox"
                             checked={checked}
@@ -109,11 +109,17 @@ export function AgendaStep({
                             }}
                           />
                         </td>
-                        <td className="col-id">{item.parcelaId}</td>
-                        <td>{item.convenioId}</td>
-                        <td>{formatDiscountDate(item.dataDesconto)}</td>
-                        <td className="col-money">{formatMoney(item.valor)}</td>
-                        <td>
+                        <td className="col-id" data-label="Identificador">
+                          {item.parcelaId}
+                        </td>
+                        <td data-label="Convênio">{item.convenioId}</td>
+                        <td data-label="Data do desconto">
+                          {formatDiscountDate(item.dataDesconto)}
+                        </td>
+                        <td className="col-money" data-label="Valor">
+                          {formatMoney(item.valor)}
+                        </td>
+                        <td data-label="Status">
                           <span className={statusChipClass(item.status)}>
                             {labelInstallmentStatus(item.status)}
                           </span>
