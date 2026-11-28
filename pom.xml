@@ -1,0 +1,283 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+  <modelVersion>4.0.0</modelVersion>
+
+  <!--
+    Lab facade only — not an aggregator for Spring Boot apps.
+    Builds remain: apps/portability-api/mvnw and apps/central-simulator/mvnw.
+  -->
+  <groupId>br.com.payroll</groupId>
+  <artifactId>payroll-portability-lab</artifactId>
+  <version>0.1.0-SNAPSHOT</version>
+  <packaging>pom</packaging>
+  <name>payroll-portability-lab</name>
+  <description>Maven shortcuts for disposable lab seed / sync / wipe</description>
+
+  <properties>
+    <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+    <exec-maven-plugin.version>3.5.0</exec-maven-plugin.version>
+    <!-- Optional suffix for seed scripts: -Dlab.suffix=demo1 -->
+    <lab.suffix></lab.suffix>
+    <!-- Optional count for lab-seed-load-reject: -Dlab.count=20 -->
+    <lab.count>20</lab.count>
+  </properties>
+
+  <build>
+    <defaultGoal>validate</defaultGoal>
+    <pluginManagement>
+      <plugins>
+        <plugin>
+          <groupId>org.codehaus.mojo</groupId>
+          <artifactId>exec-maven-plugin</artifactId>
+          <version>${exec-maven-plugin.version}</version>
+        </plugin>
+      </plugins>
+    </pluginManagement>
+  </build>
+
+  <profiles>
+    <profile>
+      <id>lab-help</id>
+      <activation>
+        <activeByDefault>true</activeByDefault>
+      </activation>
+      <build>
+        <plugins>
+          <plugin>
+            <groupId>org.codehaus.mojo</groupId>
+            <artifactId>exec-maven-plugin</artifactId>
+            <executions>
+              <execution>
+                <id>lab-help</id>
+                <phase>validate</phase>
+                <goals>
+                  <goal>exec</goal>
+                </goals>
+                <configuration>
+                  <executable>bash</executable>
+                  <workingDirectory>${project.basedir}</workingDirectory>
+                  <arguments>
+                    <argument>-c</argument>
+                    <argument><![CDATA[
+set -euo pipefail
+cat <<'EOF'
+Payroll Portability — lab Maven shortcuts
+=========================================
+
+Policy: never reopen PORTED / mutate confirmed financial history.
+Clean seed (DELETE/reopen) is NOT available. Structural wipe = compose volumes.
+
+  ./mvnw -Plab-help                 Show this help (default)
+  ./mvnw -Plab-seed-interview       OPEN parcels for interview personas (V12 + extras)
+  ./mvnw -Plab-seed-ui              Extra OPEN parcels for ben-ui
+  ./mvnw -Plab-seed-load-reject     OPEN parcela-reject-load-01..N for M6 reject path
+  ./mvnw -Plab-sync-auth            Sync Central authorizations from platform ACCEPTED
+  ./mvnw -Plab-reset                Explains reset policy (refuses financial reopen)
+  ./mvnw -Plab-wipe                 docker compose down -v  (disposable lab only)
+
+Optional:
+  ./mvnw -Plab-seed-interview -Dlab.suffix=demo1
+  ./mvnw -Plab-seed-ui -Dlab.suffix=demo1
+  ./mvnw -Plab-seed-load-reject -Dlab.count=20
+
+Also works with system mvn -f pom.xml -P… if installed.
+Prerequisites: Compose up with central-db / platform-db (except help and wipe).
+Scripts: ./scripts/lab-*.sh
+EOF
+]]></argument>
+                  </arguments>
+                </configuration>
+              </execution>
+            </executions>
+          </plugin>
+        </plugins>
+      </build>
+    </profile>
+
+    <profile>
+      <id>lab-seed-interview</id>
+      <build>
+        <plugins>
+          <plugin>
+            <groupId>org.codehaus.mojo</groupId>
+            <artifactId>exec-maven-plugin</artifactId>
+            <executions>
+              <execution>
+                <id>lab-seed-interview</id>
+                <phase>validate</phase>
+                <goals>
+                  <goal>exec</goal>
+                </goals>
+                <configuration>
+                  <executable>bash</executable>
+                  <workingDirectory>${project.basedir}</workingDirectory>
+                  <arguments>
+                    <argument>${project.basedir}/scripts/lab-seed-interview-personas.sh</argument>
+                    <argument>${lab.suffix}</argument>
+                  </arguments>
+                </configuration>
+              </execution>
+            </executions>
+          </plugin>
+        </plugins>
+      </build>
+    </profile>
+
+    <profile>
+      <id>lab-seed-ui</id>
+      <build>
+        <plugins>
+          <plugin>
+            <groupId>org.codehaus.mojo</groupId>
+            <artifactId>exec-maven-plugin</artifactId>
+            <executions>
+              <execution>
+                <id>lab-seed-ui</id>
+                <phase>validate</phase>
+                <goals>
+                  <goal>exec</goal>
+                </goals>
+                <configuration>
+                  <executable>bash</executable>
+                  <workingDirectory>${project.basedir}</workingDirectory>
+                  <arguments>
+                    <argument>${project.basedir}/scripts/lab-seed-extra-ui-parcels.sh</argument>
+                    <argument>${lab.suffix}</argument>
+                  </arguments>
+                </configuration>
+              </execution>
+            </executions>
+          </plugin>
+        </plugins>
+      </build>
+    </profile>
+
+    <profile>
+      <id>lab-seed-load-reject</id>
+      <build>
+        <plugins>
+          <plugin>
+            <groupId>org.codehaus.mojo</groupId>
+            <artifactId>exec-maven-plugin</artifactId>
+            <executions>
+              <execution>
+                <id>lab-seed-load-reject</id>
+                <phase>validate</phase>
+                <goals>
+                  <goal>exec</goal>
+                </goals>
+                <configuration>
+                  <executable>bash</executable>
+                  <workingDirectory>${project.basedir}</workingDirectory>
+                  <arguments>
+                    <argument>${project.basedir}/scripts/lab-seed-load-reject-parcels.sh</argument>
+                    <argument>${lab.count}</argument>
+                  </arguments>
+                </configuration>
+              </execution>
+            </executions>
+          </plugin>
+        </plugins>
+      </build>
+    </profile>
+
+    <profile>
+      <id>lab-sync-auth</id>
+      <build>
+        <plugins>
+          <plugin>
+            <groupId>org.codehaus.mojo</groupId>
+            <artifactId>exec-maven-plugin</artifactId>
+            <executions>
+              <execution>
+                <id>lab-sync-auth</id>
+                <phase>validate</phase>
+                <goals>
+                  <goal>exec</goal>
+                </goals>
+                <configuration>
+                  <executable>bash</executable>
+                  <workingDirectory>${project.basedir}</workingDirectory>
+                  <arguments>
+                    <argument>${project.basedir}/scripts/lab-sync-central-authorizations.sh</argument>
+                  </arguments>
+                </configuration>
+              </execution>
+            </executions>
+          </plugin>
+        </plugins>
+      </build>
+    </profile>
+
+    <profile>
+      <id>lab-reset</id>
+      <build>
+        <plugins>
+          <plugin>
+            <groupId>org.codehaus.mojo</groupId>
+            <artifactId>exec-maven-plugin</artifactId>
+            <executions>
+              <execution>
+                <id>lab-reset</id>
+                <phase>validate</phase>
+                <goals>
+                  <goal>exec</goal>
+                </goals>
+                <configuration>
+                  <executable>bash</executable>
+                  <workingDirectory>${project.basedir}</workingDirectory>
+                  <arguments>
+                    <argument>-c</argument>
+                    <argument><![CDATA[
+set -euo pipefail
+# Script exits 2 by design (refuses financial reopen). Surface the message, keep Maven green.
+"${project.basedir}/scripts/lab-reset-demo-parcels.sh" || status=$?
+if [[ "${status:-0}" -eq 2 ]]; then
+  echo
+  echo "Tip: structural wipe → ./mvnw -Plab-wipe && docker compose up --build -d"
+  exit 0
+fi
+exit "${status:-0}"
+]]></argument>
+                  </arguments>
+                </configuration>
+              </execution>
+            </executions>
+          </plugin>
+        </plugins>
+      </build>
+    </profile>
+
+    <profile>
+      <id>lab-wipe</id>
+      <build>
+        <plugins>
+          <plugin>
+            <groupId>org.codehaus.mojo</groupId>
+            <artifactId>exec-maven-plugin</artifactId>
+            <executions>
+              <execution>
+                <id>lab-wipe</id>
+                <phase>validate</phase>
+                <goals>
+                  <goal>exec</goal>
+                </goals>
+                <configuration>
+                  <executable>docker</executable>
+                  <workingDirectory>${project.basedir}</workingDirectory>
+                  <arguments>
+                    <argument>compose</argument>
+                    <argument>down</argument>
+                    <argument>-v</argument>
+                  </arguments>
+                </configuration>
+              </execution>
+            </executions>
+          </plugin>
+        </plugins>
+      </build>
+    </profile>
+  </profiles>
+</project>

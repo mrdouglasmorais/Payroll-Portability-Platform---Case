@@ -102,7 +102,23 @@ Inventário canônico (demos/E2E/k6): ver [docs/architecture/seed-inventory.md](
 
 **Clean seed não está disponível** como migration/script executável. `V11` é só marcador documental (no-op). `parcela-seed-3`/`ben-002` podem existir no histórico `V2` e não entram no inventário canônico.
 
-Após uma confirmação, **não reabra parcialmente** parcelas `PORTED`. Em lab descartável: `docker compose down -v`. Sem wipe, parcelas OPEN extras (não reabre PORTED): `./scripts/lab-seed-extra-ui-parcels.sh` ou `./scripts/lab-seed-interview-personas.sh`.
+Após uma confirmação, **não reabra parcialmente** parcelas `PORTED`. Em lab descartável: `./mvnw -Plab-wipe` (equivale a `docker compose down -v`). Sem wipe, parcelas OPEN extras (não reabre PORTED): `./mvnw -Plab-seed-ui` / `./mvnw -Plab-seed-interview`.
+
+### Atalhos Maven (lab)
+
+Fachada na raiz (`pom.xml` + `./mvnw`) — não agrega os apps Spring Boot.
+
+| Comando | Efeito |
+| --- | --- |
+| `./mvnw -Plab-help` | Lista atalhos e política (default) |
+| `./mvnw -Plab-seed-interview` | Personas de entrevista (`scripts/lab-seed-interview-personas.sh`) |
+| `./mvnw -Plab-seed-ui` | Parcelas OPEN extras para `ben-ui` |
+| `./mvnw -Plab-seed-load-reject` | Parcelas OPEN `parcela-reject-load-*` para k6 M6 (reject) |
+| `./mvnw -Plab-sync-auth` | Sincroniza autorizações Central ← consents platform |
+| `./mvnw -Plab-reset` | Explica reset; **recusa** reopen financeiro |
+| `./mvnw -Plab-wipe` | `docker compose down -v` (lab descartável) |
+
+Sufixo opcional: `./mvnw -Plab-seed-interview -Dlab.suffix=demo1`.
 
 Postman (exame): [`postman/README.md`](postman/README.md).
 

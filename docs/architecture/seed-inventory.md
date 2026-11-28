@@ -10,9 +10,12 @@ Se um volume lab antigo aplicou uma versão anterior de `V11` (com DELETE) e o F
 | Beneficiário | Parcelas | Uso |
 | --- | --- | --- |
 | `ben-ui` / `conv-1` | `parcela-ui-1..4` | Console / Playwright |
-| `ben-001` / `conv-1` | `parcela-seed-1..2`, `parcela-load-01..20` | E2E dual-stack / k6 |
+| `ben-001` / `conv-1` | `parcela-seed-1..2`, `parcela-load-01..20` | E2E dual-stack / k6 confirm |
+| `ben-001-reject` / `conv-1` | `parcela-reject-1`, `parcela-reject-load-01..N` | E2E reject / k6 M6 reject path |
 | `ben-recover` / `conv-1` | `parcela-recover-1..2` | Recuperação / restart |
 | Sufixos `*-reject`, `*-503`, `*-timeout` | parcelas de falha + sufixo | Falhas determinísticas |
+
+`parcela-reject-load-*`: lab only via `./mvnw -Plab-seed-load-reject` (`scripts/lab-seed-load-reject-parcels.sh`) — INSERT OPEN, never reopens PORTED.
 
 ## Personas de entrevista / exame (V12)
 
@@ -37,8 +40,24 @@ Migration: `V12__interview_persona_seeds.sql` (UUIDs `16xx` — **não** reutili
 ## Reset
 
 - Preferir beneficiários exclusivos por corrida (`ben-ui`, `ben-recover`).
-- Reset estrutural de demo: `scripts/lab-reset-demo-parcels.sh` (explícito — hoje recusa reopen financeiro).
-- Volumes: `docker compose down -v` (lab apenas).
+- Reset estrutural de demo: `./mvnw -Plab-reset` / `scripts/lab-reset-demo-parcels.sh` (explícito — hoje recusa reopen financeiro).
+- Volumes: `./mvnw -Plab-wipe` ≡ `docker compose down -v` (lab apenas).
+
+## Atalhos Maven
+
+POM raiz (`packaging=pom`) só encapsula scripts de lab — builds dos apps continuam em `apps/*/mvnw`.
+
+| Comando | Script / efeito |
+| --- | --- |
+| `./mvnw -Plab-help` | Ajuda (profile default) |
+| `./mvnw -Plab-seed-interview` | `scripts/lab-seed-interview-personas.sh` |
+| `./mvnw -Plab-seed-ui` | `scripts/lab-seed-extra-ui-parcels.sh` |
+| `./mvnw -Plab-seed-load-reject` | `scripts/lab-seed-load-reject-parcels.sh` (`-Dlab.count=N`) |
+| `./mvnw -Plab-sync-auth` | `scripts/lab-sync-central-authorizations.sh` |
+| `./mvnw -Plab-reset` | Política de reset (sem reopen) |
+| `./mvnw -Plab-wipe` | `docker compose down -v` |
+
+`-Dlab.suffix=…` repassado aos seeds quando informado.
 
 ## Dual-DB (platform vs Central)
 
@@ -48,5 +67,5 @@ Se só o volume `central-db` for recriado, consents `ACCEPTED` no platform ficam
 Heal (lab):
 
 1. `POST /api/v1/autorizacoes` de novo (a API reafirma na Central mesmo com consent local), ou
-2. `./scripts/lab-sync-central-authorizations.sh`, ou
-3. `docker compose down -v && docker compose up --build -d`
+2. `./mvnw -Plab-sync-auth` / `./scripts/lab-sync-central-authorizations.sh`, ou
+3. `./mvnw -Plab-wipe && docker compose up --build -d`
