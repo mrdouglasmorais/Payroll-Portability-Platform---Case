@@ -27,14 +27,16 @@ else
   } || true
 fi
 
+# Always clean: macOS/iCloud can leave "Foo 2.class" duplicates in target/,
+# which breaks spring-boot:repackage ("Unable to find a single main class").
 if [[ "${run_api}" -eq 1 ]]; then
-  echo "[pre-push] verify portability-api (tests + Jacoco ≥80%)"
-  (cd apps/portability-api && ./mvnw -B verify)
+  echo "[pre-push] clean verify portability-api (tests + Jacoco ≥80%)"
+  (cd apps/portability-api && ./mvnw -B clean verify)
 fi
 
 if [[ "${run_central}" -eq 1 ]]; then
-  echo "[pre-push] verify central-simulator (tests + Jacoco ≥80%)"
-  (cd apps/central-simulator && ./mvnw -B verify)
+  echo "[pre-push] clean verify central-simulator (tests + Jacoco ≥80%)"
+  (cd apps/central-simulator && ./mvnw -B clean verify)
 fi
 
 exit 0
