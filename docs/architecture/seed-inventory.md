@@ -19,19 +19,19 @@ Se um volume lab antigo aplicou uma versão anterior de `V11` (com DELETE) e o F
 
 ## Personas de entrevista / exame (V12)
 
-IDs sintéticos estáveis; nomes/e-mails são **rótulos de lab** para a apresentação (não há coluna de e-mail na Central). Collection: [`postman/`](../../postman/README.md).
+IDs sintéticos estáveis; nomes são **aliases Star Wars** (sem nomes reais de entrevistadores). Contatos são rótulos fictícios — não há coluna de e-mail na Central. Collection: [`postman/`](../../postman/README.md).
 
 | Persona | `beneficiary_id` | Contato (rótulo) | Parcelas |
 | --- | --- | --- | --- |
-| Douglas Morais | `ben-douglas` | mr.douglasmorais23@gmail.com | `parcela-douglas-1..3` |
-| Thalisson Estrela Lopes | `ben-thalisson` | thalissone@cielo.com.br | `parcela-thalisson-1..2` |
-| Larissa Carpinetti Goncalves | `ben-larissa` | larissa.goncalves@cielo.com.br | `parcela-larissa-1..2` |
-| Juliana Freitas | `ben-juliana` | juliana.freitas@byintera.com | `parcela-juliana-1..2` |
-| Rejeição demo | `ben-douglas-reject` | — | `parcela-douglas-reject-1` |
-| 503 demo | `ben-larissa-503` | — | `parcela-larissa-503-1` |
-| Timeout demo | `ben-thalisson-timeout` | — | `parcela-thalisson-timeout-1` |
+| Luke Skywalker | `ben-luke` | luke@rebels.lab | `parcela-luke-1..3` |
+| Han Solo | `ben-han` | han@falcon.lab | `parcela-han-1..2` |
+| Leia Organa | `ben-leia` | leia@alderaan.lab | `parcela-leia-1..2` |
+| Rey | `ben-rey` | rey@jakku.lab | `parcela-rey-1..2` |
+| Rejeição demo | `ben-luke-reject` | — | `parcela-luke-reject-1` |
+| 503 demo | `ben-leia-503` | — | `parcela-leia-503-1` |
+| Timeout demo | `ben-han-timeout` | — | `parcela-han-timeout-1` |
 
-Migration: `V12__interview_persona_seeds.sql` (UUIDs `16xx` — **não** reutilizar `15xx`, reservado ao `V6` recover). Volume antigo: `./scripts/lab-seed-interview-personas.sh` (só INSERT OPEN; nunca reabre `PORTED`).
+Migration: `V12__interview_persona_seeds.sql` (UUIDs `16xx` — **não** reutilizar `15xx`, reservado ao `V6` recover). Volume com IDs antigos (`ben-douglas` / …) ou checksum mismatch: `./mvnw -Plab-wipe && docker compose up --build -d`. Sem wipe: `./scripts/lab-seed-interview-personas.sh` (só INSERT OPEN; nunca reabre `PORTED`).
 
 ## Legacy no histórico Flyway (não usar em demos)
 

@@ -9,8 +9,8 @@ body:
   type: text
   content: |-
     {
-      "beneficiarioId": "ben-larissa-503",
-      "parcelas": ["parcela-larissa-503-1"],
+      "beneficiarioId": "ben-leia-503",
+      "parcelas": ["parcela-leia-503-1"],
       "credorCessionario": "{{credorCessionario}}",
       "contaRecebimento": {
         "banco": "{{banco}}",

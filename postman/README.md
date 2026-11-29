@@ -12,27 +12,29 @@ Collection em formato Postman filesystem (YAML sob `Payroll Portability Platform
 
 ## Personas da entrevista (seeds)
 
+Aliases **Star Wars** — sem nomes reais de entrevistadores. Contatos são rótulos fictícios de lab.
+
 | Persona | `beneficiarioId` | Contato (rótulo lab) | Parcelas canônicas |
 | --- | --- | --- | --- |
-| Douglas Morais | `ben-douglas` | mr.douglasmorais23@gmail.com | `parcela-douglas-1..3` |
-| Thalisson Estrela Lopes | `ben-thalisson` | thalissone@cielo.com.br | `parcela-thalisson-1..2` |
-| Larissa Carpinetti Goncalves | `ben-larissa` | larissa.goncalves@cielo.com.br | `parcela-larissa-1..2` |
-| Juliana Freitas | `ben-juliana` | juliana.freitas@byintera.com | `parcela-juliana-1..2` |
+| Luke Skywalker | `ben-luke` | luke@rebels.lab | `parcela-luke-1..3` |
+| Han Solo | `ben-han` | han@falcon.lab | `parcela-han-1..2` |
+| Leia Organa | `ben-leia` | leia@alderaan.lab | `parcela-leia-1..2` |
+| Rey | `ben-rey` | rey@jakku.lab | `parcela-rey-1..2` |
 
 Falhas determinísticas (mesma regra de sufixo do lab):
 
 | Cenário | ID | Parcela |
 | --- | --- | --- |
-| Rejeição de negócio | `ben-douglas-reject` | `parcela-douglas-reject-1` |
-| 503 / indisponível | `ben-larissa-503` | `parcela-larissa-503-1` |
-| Timeout | `ben-thalisson-timeout` | `parcela-thalisson-timeout-1` |
+| Rejeição de negócio | `ben-luke-reject` | `parcela-luke-reject-1` |
+| 503 / indisponível | `ben-leia-503` | `parcela-leia-503-1` |
+| Timeout | `ben-han-timeout` | `parcela-han-timeout-1` |
 
 Migration: `V12__interview_persona_seeds.sql`.  
-Volume já migrado sem V12: `./scripts/lab-seed-interview-personas.sh`.
+Volume já migrado sem V12 (ou com IDs antigos): wipe (`./mvnw -Plab-wipe`) ou `./scripts/lab-seed-interview-personas.sh`.
 
 ## Roteiro sugerido (10–15 min)
 
-1. **Personas → Usar Douglas** (define variáveis).
+1. **Personas → Usar Luke Skywalker** (define variáveis).
 2. **Platform → 01 Autorizar** → copia `autorizacaoId`.
 3. **02 Agenda** → escolha uma parcela `OPEN` e cole em `parcelaId` (ou use o test script).
 4. **03 Criar portabilidade** → `202` + `operationId`.

@@ -19,13 +19,13 @@ values:
   - key: conta
     value: 99999-0
   - key: beneficiarioId
-    value: ben-douglas
+    value: ben-luke
   - key: personaNome
-    value: Douglas Morais
+    value: Luke Skywalker
   - key: personaEmail
-    value: mr.douglasmorais23@gmail.com
+    value: luke@rebels.lab
   - key: parcelaId
-    value: parcela-douglas-1
+    value: parcela-luke-1
   - key: autorizacaoId
     value: ''
   - key: operationId
@@ -34,19 +34,19 @@ values:
     value: ''
   - key: correlationId
     value: ''
-  - key: benDouglas
-    value: ben-douglas
-  - key: benThalisson
-    value: ben-thalisson
-  - key: benLarissa
-    value: ben-larissa
-  - key: benJuliana
-    value: ben-juliana
-  - key: benDouglasReject
-    value: ben-douglas-reject
-  - key: benLarissa503
-    value: ben-larissa-503
-  - key: benThalissonTimeout
-    value: ben-thalisson-timeout
+  - key: benLuke
+    value: ben-luke
+  - key: benHan
+    value: ben-han
+  - key: benLeia
+    value: ben-leia
+  - key: benRey
+    value: ben-rey
+  - key: benLukeReject
+    value: ben-luke-reject
+  - key: benLeia503
+    value: ben-leia-503
+  - key: benHanTimeout
+    value: ben-han-timeout
   - key: benUi
     value: ben-ui

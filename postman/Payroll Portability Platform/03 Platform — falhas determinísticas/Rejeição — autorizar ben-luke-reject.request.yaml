@@ -8,14 +8,14 @@ body:
   type: text
   content: |-
     {
-      "beneficiarioId": "ben-douglas-reject",
+      "beneficiarioId": "ben-luke-reject",
       "convenioId": "{{convenioId}}"
     }
 scripts:
   - type: afterResponse
     code: |-
-      pm.environment.set('beneficiarioId', 'ben-douglas-reject');
-      pm.environment.set('parcelaId', 'parcela-douglas-reject-1');
+      pm.environment.set('beneficiarioId', 'ben-luke-reject');
+      pm.environment.set('parcelaId', 'parcela-luke-reject-1');
       pm.environment.set('idempotencyKey', 'idem-reject-' + Date.now());
       pm.environment.set('correlationId', 'corr-reject-' + Date.now());
       pm.test('201', () => pm.response.to.have.status(201));
