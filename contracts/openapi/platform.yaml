@@ -5,6 +5,10 @@ info:
   description: |
     Platform contract. Laboratory auth uses HMAC headers toward Central; this API
     currently exposes unauthenticated local operator routes (synthetic data only).
+    Contract paths use `/api/v1`. OpenAPI `info.version` is contract semver.
+    Runtime Maven build is `version` on `GET /api/v1/status` and on
+    `components.application.details.version` in `GET /actuator/health`.
+    Contract major is the separate field `apiVersion` (e.g. `v1`).
   license:
     name: Proprietary
     identifier: LicenseRef-Proprietary
@@ -13,6 +17,36 @@ servers:
     description: Local Portability API
 security: []
 paths:
+  /api/v1/status:
+    get:
+      summary: Runtime status with project and API versions
+      operationId: platformStatus
+      security: []
+      responses:
+        "200":
+          description: Process is up. `version` is the Maven project; `apiVersion` is the path major.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [service, apiVersion, version, status]
+                properties:
+                  service:
+                    type: string
+                    example: portability-api
+                  apiVersion:
+                    type: string
+                    example: v1
+                  version:
+                    type: string
+                    example: 0.1.0-SNAPSHOT
+                  milestone:
+                    type: string
+                    example: M10
+                  status:
+                    type: string
+                    example: UP
   /api/v1/autorizacoes:
     post:
       summary: Request payroll discount authorization

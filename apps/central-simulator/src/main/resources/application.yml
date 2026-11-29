@@ -20,7 +20,9 @@ management:
         include: health,info,prometheus,metrics
   endpoint:
     health:
-      show-details: when_authorized
+      # Lab has no Spring Security: when_authorized hides details (no principal).
+      # always so GET /actuator/health includes components.application.details.version.
+      show-details: always
       probes:
         enabled: true
   metrics:

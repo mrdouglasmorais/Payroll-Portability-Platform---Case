@@ -13,8 +13,8 @@ API da plataforma de portabilidade (Spring Boot 4 / Java 25).
 
 Lista completa: [docs/dev/maven.md](../../docs/dev/maven.md). Sem Docker: README da raiz.
 
-Health: `GET /actuator/health`  
-Status: `GET /api/v1/status`
+Health: `GET /actuator/health` — `version` (Maven) e `apiVersion` (`v1`).  
+Status: `GET /api/v1/status` — mesmos campos. Rotas de negócio já usam `/api/v1`.
 
 ## M2 domain & persistence
 

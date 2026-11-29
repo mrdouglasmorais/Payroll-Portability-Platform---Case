@@ -22,8 +22,9 @@ Espere os healthchecks e abra:
 | O quê | URL |
 | --- | --- |
 | Console | http://localhost:5173 |
-| API health | http://localhost:8080/actuator/health |
-| Central health | http://localhost:8081/actuator/health |
+| API health | http://localhost:8080/actuator/health (`version` = projeto, `apiVersion` = `v1`) |
+| API status | http://localhost:8080/api/v1/status (`version` + `apiVersion`) |
+| Central health | http://localhost:8081/actuator/health (`version` = projeto) |
 | Grafana (logs / traces / métricas) | http://127.0.0.1:3000 |
 | Prometheus scrape UI | http://127.0.0.1:9090 |
 
