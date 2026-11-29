@@ -262,7 +262,9 @@ Divergências conscientes do esboço PDF (ex.: agenda `OPEN` vs `ABERTA`, conta 
 
 ## Decisões arquiteturais
 
-Comece pelo Miro no [mapa 00](https://miro.com/app/board/uXjVEJ1cEDw=/?share_link_id=843643210573&moveToWidget=3458764691629361954) e pelo índice em [system-design.md](docs/architecture/system-design.md). ADRs em `docs/adr/`. Detalhes: [idempotência](docs/architecture/idempotency-and-integrity.md), [lease do worker](docs/architecture/worker-lease.md), [observabilidade](docs/architecture/observability.md), [modelo de dados](docs/architecture/data-model.md), [Maven](docs/dev/maven.md), [vulnerabilidades de dependência (Mend)](docs/security/dependency-vulnerabilities.md).
+Comece pelo Miro no [mapa 00](https://miro.com/app/board/uXjVEJ1cEDw=/?share_link_id=843643210573&moveToWidget=3458764691629361954) e pelo índice em [system-design.md](docs/architecture/system-design.md). ADRs em `docs/adr/`. Detalhes: [idempotência](docs/architecture/idempotency-and-integrity.md), [lease do worker](docs/architecture/worker-lease.md), [observabilidade](docs/architecture/observability.md), [modelo de dados](docs/architecture/data-model.md), [Maven](docs/dev/maven.md), [vulnerabilidades de dependência (Mend + Dependabot)](docs/security/dependency-vulnerabilities.md).
+
+Supply chain: Dependabot alerts + security updates no GitHub; version updates semanais (Maven / npm / Actions) em [`.github/dependabot.yml`](.github/dependabot.yml); Trivy + CodeQL no CI.
 
 ## Bibliotecas externas utilizadas e justificativas
 

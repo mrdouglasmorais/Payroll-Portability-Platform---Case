@@ -61,11 +61,29 @@ Neste lab **não** usamos cluster Tomcat — o risco prático de `CVE-2026-13332
 - **Remediação:** `<commons-codec.version>1.23.0</commons-codec.version>`
 - **Nota:** a aplicação não usa Blake3; bump limpa o scanner e alinha a transitiva de teste
 
+## Dependabot (GitHub)
+
+Ativado no repositório público para **alertas de vulnerabilidade** e **security updates** (PRs automáticos de CVE). Version updates semanais via [`.github/dependabot.yml`](../../.github/dependabot.yml).
+
+| Camada | Ecosistema | Manifests |
+| --- | --- | --- |
+| Backend | `maven` | `apps/portability-api`, `apps/central-simulator` |
+| Console | `npm` (pnpm lock) | `apps/web` |
+| E2E | `npm` (pnpm lock) | `tests/e2e` |
+| CI | `github-actions` | `.github/workflows` |
+
+- **Alerts / security PRs:** Settings → Advanced Security (API: `vulnerability-alerts` + `automated-security-fixes`). Painel: [Dependabot alerts](https://github.com/mrdouglasmorais/Payroll-Portability-Platform---Case/security/dependabot).
+- **Version updates:** exigem `dependabot.yml` na branch default (`main`) após merge.
+- **CI complementar:** job `trivy` (fs CRITICAL/HIGH), CodeQL, Gitleaks — não substituem o grafo Dependabot.
+- **IDE Mend:** continua útil para feedback local; alinhar remediações com este doc.
+
+PRs de security updates são agrupados por ecossistema (`applies-to: security-updates`). Revisar Boot/Jetty/JDBC com o mesmo critério deste inventário (não aceitar bump cego que reintroduza Tomcat vulnerável).
+
 ## Limitações / follow-ups
 
 - Quando sair **Spring Boot 4.2.x** (ou Tomcat **11.0.30**) alinhado ao BOM, reavaliar se Jetty continua sendo a escolha ou se voltar ao Tomcat default do Boot
-- Dependabot/Mend do GitHub podem estar desabilitados no remoto; a fonte operacional atual é o Package Checker da IDE
-- Não declarar “zero CVE eternamente”: bases Mend/NVD atualizam após o tip
+- Version updates do Dependabot só agendam após o `dependabot.yml` estar em `main`
+- Não declarar “zero CVE eternamente”: bases GitHub Advisory / Mend / NVD atualizam após o tip
 
 ## Como revalidar
 
