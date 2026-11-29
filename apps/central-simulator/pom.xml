@@ -19,6 +19,9 @@
 
   <properties>
     <java.version>25</java.version>
+    <!-- Boot 4.2.0 BOM pins: bump past Mend/CVE floors until Boot patch release. -->
+    <postgresql.version>42.7.15</postgresql.version>
+    <commons-codec.version>1.23.0</commons-codec.version>
     <jacoco.version>0.8.14</jacoco.version>
     <spotless.version>2.46.1</spotless.version>
     <pitest.version>1.20.0</pitest.version>
@@ -30,6 +33,29 @@
     <dependency>
       <groupId>org.springframework.boot</groupId>
       <artifactId>spring-boot-starter-web</artifactId>
+      <exclusions>
+        <!-- Tomcat 11.0.29 still carries CVE-2026-133325 (cluster TLS-PSK); 11.0.30 not released. -->
+        <exclusion>
+          <groupId>org.springframework.boot</groupId>
+          <artifactId>spring-boot-starter-tomcat</artifactId>
+        </exclusion>
+      </exclusions>
+    </dependency>
+    <dependency>
+      <groupId>org.springframework.boot</groupId>
+      <artifactId>spring-boot-starter-jetty</artifactId>
+      <exclusions>
+        <!-- Keep Tomcat off the classpath entirely (Jetty uses Expressly for EL). -->
+        <exclusion>
+          <groupId>org.apache.tomcat.embed</groupId>
+          <artifactId>tomcat-embed-el</artifactId>
+        </exclusion>
+      </exclusions>
+    </dependency>
+    <dependency>
+      <groupId>org.glassfish.expressly</groupId>
+      <artifactId>expressly</artifactId>
+      <version>6.0.0</version>
     </dependency>
     <dependency>
       <groupId>org.springframework.boot</groupId>
@@ -67,6 +93,19 @@
     <dependency>
       <groupId>org.springframework.boot</groupId>
       <artifactId>spring-boot-starter-test</artifactId>
+      <scope>test</scope>
+      <exclusions>
+        <!-- Unmaintained org.json fork (CVE-2026-110974); no patched release — replace below. -->
+        <exclusion>
+          <groupId>com.vaadin.external.google</groupId>
+          <artifactId>android-json</artifactId>
+        </exclusion>
+      </exclusions>
+    </dependency>
+    <dependency>
+      <groupId>org.json</groupId>
+      <artifactId>json</artifactId>
+      <version>20260814</version>
       <scope>test</scope>
     </dependency>
     <dependency>
