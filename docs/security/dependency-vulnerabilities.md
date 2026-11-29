@@ -1,0 +1,79 @@
+# Dependency vulnerabilities (Mend / IDE)
+
+Registro das vulnerabilidades apontadas pelo Mend.io (JetBrains Package Checker) nos `pom.xml` do backend e da remediação aplicada neste laboratório.
+
+**Contexto:** Spring Boot `4.2.0` gerencia versões que, em 2026-11, ficaram abaixo do floor de vários CVEs publicados após o release. Não há Boot patch (`4.2.1+`) disponível no Central no momento da remediação.
+
+**Apps:** `apps/portability-api`, `apps/central-simulator`.
+
+## Resumo da remediação
+
+| Achado Mend | Coordenada afetada | Decisão |
+| --- | --- | --- |
+| Tomcat embed (vários CVE, incl. [CVE-2026-116561](https://www.mend.io/vulnerability-database/CVE-2026-116561/)) | `tomcat-embed-core` / `websocket` `11.0.27` (BOM Boot) | Remover Tomcat; runtime **Jetty 12.1.15** + **Expressly 6.0.0** para EL |
+| PostgreSQL JDBC (SQLi / parser) | `org.postgresql:postgresql` `42.7.14` (BOM) | Override `<postgresql.version>42.7.15</postgresql.version>` |
+| `android-json` DoS (aninhamento) | `com.vaadin.external.google:android-json` (teste via JSONAssert) | Excluir; substituir por `org.json:json:20260814` (teste) |
+| Commons Codec (Blake3 docs / KDF) | `commons-codec` `1.22.1` (teste via Testcontainers) | Override `<commons-codec.version>1.23.0</commons-codec.version>` |
+
+Validação local (unit): `./mvnw -B -f apps/portability-api/pom.xml -Punit test` e equivalente em `central-simulator` — **PASS**. Árvore sem `org.apache.tomcat.embed:*`.
+
+## Tomcat (runtime) — CVE-2026-116561 e família
+
+### CVE-2026-116561 (referência Mend)
+
+- **Fonte:** [Mend CVE-2026-116561](https://www.mend.io/vulnerability-database/CVE-2026-116561/)
+- **CWE:** CWE-460 (Improper Cleanup on Thrown Exception)
+- **Efeito:** após `AuthException` em `secureResponse()` (Jakarta Authentication), Tomcat podia enviar HTTP **200** em vez de **500**
+- **Afetados (embed 11.x):** `org.apache.tomcat.embed:tomcat-embed-core` `>=11.0.0-M1` e `<11.0.29`
+- **Fix Apache:** `11.0.29` (nota: `11.0.28` não foi lançado)
+- **BOM Boot 4.2.0:** `tomcat.version=11.0.27` → **exposto**
+
+Outros CVEs Mend reportados no mesmo `11.0.27` (corrigidos em `11.0.29` segundo [security-11.html](https://tomcat.apache.org/security-11.html)), entre outros: `CVE-2026-106012`, `CVE-2026-116600`, `CVE-2026-116830`, `CVE-2026-117517`, `CVE-2026-118028`, `CVE-2026-118233`, `CVE-2026-118436`, `CVE-2026-121649`.
+
+### Por que não ficamos em Tomcat 11.0.29
+
+`11.0.29` elimina a família acima, mas introduz/mantém **CVE-2026-133325** (cluster TLS-PSK / TLS 1.3; fix planejado em **11.0.30**, ainda não no Central). Scanners (Mend/Maven Repository) continuam marcando `tomcat-embed-core:11.0.29`.
+
+Neste lab **não** usamos cluster Tomcat — o risco prático de `CVE-2026-133325` em embedded single-node é nulo — mas o painel Mend permaneceria vermelho. Decisão: **sair do Tomcat**.
+
+### Remediação aplicada
+
+1. Excluir `spring-boot-starter-tomcat` de `spring-boot-starter-web`
+2. Adicionar `spring-boot-starter-jetty` (Jetty **12.1.15** via BOM)
+3. Excluir `tomcat-embed-el` de Jetty e de `spring-boot-starter-validation` (API); EL via `org.glassfish.expressly:expressly:6.0.0`
+4. `server.tomcat.*` → `server.jetty.max-http-form-post-size` em `portability-api` `application.yml`
+
+## PostgreSQL JDBC
+
+- **BOM:** `42.7.14` — faixa Snyk/pgJDBC `[,42.7.15)` (parser / escape / simple-mode, ex. CVE-2026-134841+)
+- **Remediação:** `<postgresql.version>42.7.15</postgresql.version>` nos dois `pom.xml`
+
+## android-json (somente teste)
+
+- **CVE-2026-110974** — recursão sem limite de profundidade; artefato sem patch futuro
+- **Caminho:** `spring-boot-starter-test` → `jsonassert` → `android-json`
+- **Remediação:** exclusion + `org.json:json:20260814` (`test`)
+
+## commons-codec (somente teste)
+
+- **CVE-2026-119078** (e correlatos Mend) — Blake3 `doFinalize` / documentação KDF; fix documental em `1.23.0`
+- **Caminho:** Testcontainers → commons-compress → commons-codec
+- **Remediação:** `<commons-codec.version>1.23.0</commons-codec.version>`
+- **Nota:** a aplicação não usa Blake3; bump limpa o scanner e alinha a transitiva de teste
+
+## Limitações / follow-ups
+
+- Quando sair **Spring Boot 4.2.x** (ou Tomcat **11.0.30**) alinhado ao BOM, reavaliar se Jetty continua sendo a escolha ou se voltar ao Tomcat default do Boot
+- Dependabot/Mend do GitHub podem estar desabilitados no remoto; a fonte operacional atual é o Package Checker da IDE
+- Não declarar “zero CVE eternamente”: bases Mend/NVD atualizam após o tip
+
+## Como revalidar
+
+```bash
+./mvnw -B -f apps/portability-api/pom.xml dependency:tree | rg -i 'tomcat|jetty-server|postgresql|android-json|commons-codec'
+./mvnw -B -f apps/central-simulator/pom.xml dependency:tree | rg -i 'tomcat|jetty-server|postgresql|android-json|commons-codec'
+./mvnw -B -f apps/portability-api/pom.xml -Punit test
+./mvnw -B -f apps/central-simulator/pom.xml -Punit test
+```
+
+Esperado: **sem** `org.apache.tomcat.embed`; Jetty `12.1.15`; PostgreSQL `42.7.15`; codec `1.23.0`; sem `android-json`.

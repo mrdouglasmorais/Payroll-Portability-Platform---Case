@@ -229,7 +229,7 @@ Divergências conscientes do esboço PDF (ex.: agenda `OPEN` vs `ABERTA`, conta 
 
 ## Decisões arquiteturais
 
-Comece pelo Miro no [mapa 00](https://miro.com/app/board/uXjVEJ1cEDw=/?share_link_id=843643210573&moveToWidget=3458764691629361954) e pelo índice em [system-design.md](docs/architecture/system-design.md). ADRs em `docs/adr/`. Detalhes: [idempotência](docs/architecture/idempotency-and-integrity.md), [lease do worker](docs/architecture/worker-lease.md), [observabilidade](docs/architecture/observability.md), [modelo de dados](docs/architecture/data-model.md), [Maven](docs/dev/maven.md).
+Comece pelo Miro no [mapa 00](https://miro.com/app/board/uXjVEJ1cEDw=/?share_link_id=843643210573&moveToWidget=3458764691629361954) e pelo índice em [system-design.md](docs/architecture/system-design.md). ADRs em `docs/adr/`. Detalhes: [idempotência](docs/architecture/idempotency-and-integrity.md), [lease do worker](docs/architecture/worker-lease.md), [observabilidade](docs/architecture/observability.md), [modelo de dados](docs/architecture/data-model.md), [Maven](docs/dev/maven.md), [vulnerabilidades de dependência (Mend)](docs/security/dependency-vulnerabilities.md).
 
 ## Bibliotecas externas utilizadas e justificativas
 
@@ -239,9 +239,9 @@ Somente dependências de produto/teste relevantes ao case (não lista transitiva
 
 | Biblioteca | Por quê |
 | --- | --- |
-| Spring Boot (Web, Validation, JDBC, Actuator) | HTTP + validação + SQL sem ORM; health/métricas para laboratório e Compose |
+| Spring Boot (Web + Jetty, Validation, JDBC, Actuator) | HTTP + validação + SQL sem ORM; Jetty 12 no lugar do Tomcat embed (CVE Mend — ver [doc](docs/security/dependency-vulnerabilities.md)); health/métricas |
 | Flyway (+ flyway-database-postgresql) | Migrações versionadas e reprodutíveis nos dois Postgres |
-| PostgreSQL JDBC | Persistência tipada (`NUMERIC`/`timestamptz`); sem floating point monetário |
+| PostgreSQL JDBC (`42.7.15`, override do BOM) | Persistência tipada (`NUMERIC`/`timestamptz`); floor pós-CVE do driver 42.7.14 |
 | Micrometer Prometheus | Contadores RED/USE scrapeáveis; fonte contábil continua sendo o banco + auditoria |
 | Spring OpenTelemetry | Traces OTLP correlacionados API↔Central no stack LGTM local |
 | JUnit 5 (via spring-boot-starter-test) | Testes de domínio, integração e contratos HTTP |
