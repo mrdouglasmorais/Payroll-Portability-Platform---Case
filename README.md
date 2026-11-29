@@ -170,9 +170,42 @@ O esboço do PDF sugere `assinatura` no JSON. Aqui a assinatura vai nos headers 
 
 ## Como rodar os testes
 
-Comandos Maven detalhados (clean, `-Dtest`, package, `spring-boot:run`): [docs/dev/maven.md](docs/dev/maven.md).
+Canônico Maven (unit / IT / mutação / Spotless / hooks): [docs/dev/maven.md](docs/dev/maven.md).
+
+### Organização
+
+| Tipo | Como | Docker? |
+| --- | --- | --- |
+| Unit (`*Test`) | Surefire / `./scripts/quality-unit.sh <módulo>` | Não |
+| Integration (`*IT`) | Failsafe + Testcontainers / `./scripts/quality-it.sh <módulo>` | Sim |
+| Verify + Jacoco ≥80% | `./mvnw -B verify` ou `./scripts/quality-verify.sh` | Sim (IT) |
+| Mutação (PITest domínio) | `./scripts/quality-mutation.sh <módulo>` · perfil `-Pmutation` | Não |
+| Frontend | `pnpm test` / `pnpm build` em `apps/web` | Não |
+| Contratos | Redocly CLI nos OpenAPI | Não |
+| E2E / recuperação | scripts abaixo + Playwright | Compose |
+
+### Quality gates (local + CI)
+
+| Gate | Onde | Notas |
+| --- | --- | --- |
+| Spotless (Java) + oxlint (web) | **pre-commit** + CI `spotless:check` | Formatação/lint rápidos |
+| Jacoco line ≥ 80% | `mvn verify` + **pre-push** + CI | Unit **+** IT juntos |
+| PITest (domínio) | `-Pmutation` + CI em `main` **ou** label PR `mutation` | Threshold 55%; só drivers unitários; **não** roda em todo PR |
+| Hooks | `./scripts/install-git-hooks.sh` → `.githooks/` | pre-commit format; pre-push `clean verify` |
 
 ```bash
+./scripts/install-git-hooks.sh   # uma vez por clone
+# Pular pre-push uma vez: SKIP_QUALITY_HOOKS=1 git push
+```
+
+### Comandos (smoke de qualidade)
+
+```bash
+./scripts/quality-verify.sh                  # ambos backends: unit + IT + Jacoco ≥80%
+./scripts/quality-mutation.sh portability-api
+./scripts/quality-mutation.sh central-simulator
+# Relatórios: apps/*/target/site/jacoco/ · apps/*/target/pit-reports/
+
 cd apps/portability-api && ./mvnw -B verify && cd ../..
 cd apps/central-simulator && ./mvnw -B verify && cd ../..
 cd apps/web && pnpm install && pnpm test && pnpm build && cd ../..
@@ -246,6 +279,9 @@ Somente dependências de produto/teste relevantes ao case (não lista transitiva
 | Spring OpenTelemetry | Traces OTLP correlacionados API↔Central no stack LGTM local |
 | JUnit 5 (via spring-boot-starter-test) | Testes de domínio, integração e contratos HTTP |
 | Testcontainers (JUnit + PostgreSQL) | Postgres real nos testes de integração (Flyway, reserva, lease) |
+| Jacoco | Gate de cobertura de linha ≥80% em `verify` / pre-push / CI |
+| PITest | Mutação no domínio (perfil `-Pmutation`; CI em `main` ou label `mutation`) |
+| Spotless | Formatação Java (pre-commit + CI) |
 | ArchUnit | Guarda limites hexagonais (domínio sem Spring/JPA/HTTP) |
 
 ### Frontend (`apps/web`)
@@ -275,8 +311,9 @@ O desafio pede uso auditável de IA. Skills em `.agents/skills/`; evidências em
 
 | Campo | Valor |
 | --- | --- |
-| SHA (tip) | `85427bb28951f6800cfd09c2f47d11c74b4eb884` |
-| CI no tip | Pendente Actions após push (docs alignment + fix e2e/contraste). Tip anterior `bef4234` [FAIL compose-smoke](https://github.com/mrdouglasmorais/Payroll-Portability-Platform---Case/actions/runs/45940063545). |
-| Última CI verde conhecida | `d0dcbbc4f54b315e1f59008f87b81d4781c2c5d6` — [SUCCESS 8/8](https://github.com/mrdouglasmorais/Payroll-Portability-Platform---Case/actions/runs/45740557504) |
+| SHA (tip `main`) | `1b423979d13187575e1bee1b25f04ffd60586088` |
+| CI no tip | [SUCCESS 8/8](https://github.com/mrdouglasmorais/Payroll-Portability-Platform---Case/actions/runs/45941296057) |
+| Tip branch PR | `1500441445ddb368de28dfde8b899a7e59da7cb2` (`feat/lab-complements-interview`) — [SUCCESS 8/8](https://github.com/mrdouglasmorais/Payroll-Portability-Platform---Case/actions/runs/46217713948) (`mutation` skipped no PR) |
+| Última CI verde conhecida | tip `main` acima; tip anterior com falha: `bef4234` [FAIL compose-smoke](https://github.com/mrdouglasmorais/Payroll-Portability-Platform---Case/actions/runs/45940063545) |
 
 Não declare CI verde para commits ainda não publicados **nem** para tip com Actions vermelho.
