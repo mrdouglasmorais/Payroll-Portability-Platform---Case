@@ -88,7 +88,13 @@ Inicie **Central → Debug**, depois **API → Debug**. Health:
 
 No Prometheus → *Status → Targets*, os jobs devem ficar **UP** via `host.docker.internal`.
 
-## 3) Breakpoints sob carga
+## 3) Breakpoints da jornada (diagrama de sequência)
+
+Tags `SEQ_01`…`SEQ_11` na `portability-api` (opt-in → agenda → POST → TX atômica → 202 → SUBMIT HMAC → protocolo → POLL → confirm/reject). Tabela: [ide/intellij/README.md](../../ide/intellij/README.md).
+
+Suspend = **Thread**. Worker `tick` a cada ~1s não deve usar Suspend All.
+
+## 4) Breakpoints sob carga
 
 | Dica | Motivo |
 |---|---|
@@ -99,7 +105,7 @@ No Prometheus → *Status → Targets*, os jobs devem ficar **UP** via `host.doc
 
 Com breakpoint ativo, aumente mentalmente o timeout: o k6 pode falhar `p(95)` — isso é esperado em sessão de debug, não é SLO.
 
-## 4) Rodar o k6 apontando para o host
+## 5) Rodar o k6 apontando para o host
 
 Debug (1 VU, ~60s):
 
@@ -125,13 +131,13 @@ docker run --rm -i \
 
 Bootstrap health-only: `tests/performance/k6-m1-bootstrap.js` (ver `tests/performance/README.md`).
 
-## 5) Acompanhar no Grafana
+## 6) Acompanhar no Grafana
 
 1. Abra http://127.0.0.1:3000 → dashboard **Portability — Operations & Jobs**
 2. Durante o k6 observe: RPS, outcomes, backlog de jobs, falhas Central, P95 HTTP
 3. Prometheus UI: http://127.0.0.1:9090/graph — ex. `rate(portability_operations_total[1m])`
 
-## 6) Lab limpo entre runs
+## 7) Lab limpo entre runs
 
 Parcelas `PORTED`/`RESERVED` sob `ben-001` esgotam sob contenção. Para reset descartável:
 

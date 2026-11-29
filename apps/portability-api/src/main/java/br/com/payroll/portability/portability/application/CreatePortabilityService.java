@@ -43,6 +43,24 @@ import org.springframework.transaction.annotation.Transactional;
  *   <li>{@code SQS_11_IDEMPOTENT_REJECT} — at-least-once no reject
  * </ul>
  *
+ * <p>{@code SEQ_START} — jornada as-is do diagrama de sequência ({@code overview.md} / Miro 22).
+ * IntelliJ: Find in Files → {@code SEQ_}; XML em {@code
+ * ide/intellij/portability-api-sequence.breakpoints.xml}.
+ *
+ * <ul>
+ *   <li>{@code SEQ_01_OPTIN} — AuthorizationController
+ *   <li>{@code SEQ_02_AGENDA} — AgendaController
+ *   <li>{@code SEQ_03_POST_IDEMPOTENCY} — POST create + Idempotency-Key
+ *   <li>{@code SEQ_04_ATOMIC_COMMIT} — operação + reserva + evento + job (atômico)
+ *   <li>{@code SEQ_05_HTTP_202} — 202 + operationId
+ *   <li>{@code SEQ_06_SIGNED_SUBMIT} — worker POST assinado à Central (fora da TX)
+ *   <li>{@code SEQ_07_ATTACH_PROTOCOL} — 202 + protocolo persistido
+ *   <li>{@code SEQ_08_POLL_STATUS} — GET status na Central
+ *   <li>{@code SEQ_09_CENTRAL_OUTCOME} — PENDENTE ou terminal
+ *   <li>{@code SEQ_10_CONFIRM_AUDIT} — confirma + auditoria (conta efetiva)
+ *   <li>{@code SEQ_11_REJECT_AUDIT} — rejeita + auditoria (conta preservada)
+ * </ul>
+ *
  * <p>{@code SQS_01_NO_QUEUE_BEFORE_CREATE}: não publique mensagem antes (nem no meio) deste método.
  * Operador precisa de {@code 202 + operationId} ou {@code 409}. Reserva + operação + outbox na
  * mesma TX; a fila entra <em>depois</em> do commit via relay.
@@ -160,6 +178,7 @@ public class CreatePortabilityService {
                 }
             }
 
+            // SEQ_04_ATOMIC_COMMIT — A→D: operação + reserva + evento + job (atômico; sem HTTP).
             // SQS_03_OUTBOX_SAME_TX — operação + eventos + processing_jobs na MESMA TX (ver
             // insertAtomicCreate).
             // Não chame SQS.sendMessage aqui — dual-write clássico (commit≠publish).

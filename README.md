@@ -31,7 +31,7 @@ Demo: no console use `ben-ui` / `conv-1` → autorize → escolha parcela → en
 
 Parar: `docker compose down` · reset total: `docker compose down -v`
 
-Sem Docker (JDK 25 + 2 Postgres + pnpm): [docs/dev/maven.md](docs/dev/maven.md) e seção *Rodando sem Docker* abaixo. Debug + k6: [runbook IntelliJ](docs/runbooks/load-test-intellij-debug.md).
+Sem Docker (JDK 25 + 2 Postgres + pnpm): [docs/dev/maven.md](docs/dev/maven.md) e seção *Rodando sem Docker* abaixo. Debug + k6: [runbook IntelliJ](docs/runbooks/load-test-intellij-debug.md). Breakpoints da jornada (`SEQ_*`).
 
 ## Observabilidade local
 

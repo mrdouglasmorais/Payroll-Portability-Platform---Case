@@ -114,6 +114,7 @@ public class PortabilityController {
                 RequestHash.forPortability(
                         body.beneficiarioId(), parcelaSet, body.credorCessionario(), account);
 
+        // SEQ_03_POST_IDEMPOTENCY — W→A: POST com chave de idempotência (diagrama overview).
         // SQS_04_HTTP_202_AFTER_COMMIT — create já commitou reserva+outbox; 202 na hora.
         // Worker/SQS só depois. Breakpoint: "operador já tem operationId".
         UUID operationId =
@@ -127,6 +128,8 @@ public class PortabilityController {
                                 corr,
                                 hash));
 
+        // SEQ_05_HTTP_202 — A→W: 202 + operationId (TX já commitada; worker ainda não chamou a
+        // Central).
         return ResponseEntity.accepted()
                 .body(new CreatePortabilityResponse(operationId.toString()));
     }

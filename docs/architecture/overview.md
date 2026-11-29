@@ -34,6 +34,8 @@ sequenceDiagram
   J->>D: Confirma ou rejeita + auditoria
 ```
 
+Breakpoints IntelliJ (`portability-api`, tags `SEQ_01`…`SEQ_11`): [ide/intellij/README.md](../../ide/intellij/README.md).
+
 ## Fronteiras
 
 - A UI só fala com a API da plataforma.

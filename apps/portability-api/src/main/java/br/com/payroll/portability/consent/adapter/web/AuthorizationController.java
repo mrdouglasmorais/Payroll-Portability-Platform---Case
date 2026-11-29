@@ -18,24 +18,25 @@ import org.springframework.web.bind.annotation.RestController;
 @Validated
 public class AuthorizationController {
 
-  private final RequestAuthorizationService service;
+    private final RequestAuthorizationService service;
 
-  public AuthorizationController(RequestAuthorizationService service) {
-    this.service = service;
-  }
+    public AuthorizationController(RequestAuthorizationService service) {
+        this.service = service;
+    }
 
-  @PostMapping("/api/v1/autorizacoes")
-  public ResponseEntity<AuthorizationResponse> create(
-      @Valid @RequestBody AuthorizationRequest body,
-      @RequestHeader(value = "X-Correlation-Id", required = false) @Size(max = 128)
-          String correlationId) {
-    String authId =
-        service.authorize(
-            body.beneficiarioId(),
-            body.convenioId(),
-            correlationId == null || correlationId.isBlank()
-                ? UUID.randomUUID().toString()
-                : correlationId);
-    return ResponseEntity.status(HttpStatus.CREATED).body(new AuthorizationResponse(authId));
-  }
+    @PostMapping("/api/v1/autorizacoes")
+    public ResponseEntity<AuthorizationResponse> create(
+            @Valid @RequestBody AuthorizationRequest body,
+            @RequestHeader(value = "X-Correlation-Id", required = false) @Size(max = 128)
+                    String correlationId) {
+        String authId =
+                service.authorize(
+                        body.beneficiarioId(),
+                        body.convenioId(),
+                        correlationId == null || correlationId.isBlank()
+                                ? UUID.randomUUID().toString()
+                                : correlationId);
+        // SEQ_01_OPTIN — ciclo de vida: opt-in (HMAC à Central; UI só fala com a API).
+        return ResponseEntity.status(HttpStatus.CREATED).body(new AuthorizationResponse(authId));
+    }
 }
