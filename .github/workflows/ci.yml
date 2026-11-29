@@ -35,7 +35,7 @@ jobs:
         run: ./mvnw -B verify
       - name: Upload Jacoco report
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: jacoco-portability-api
           path: apps/portability-api/target/site/jacoco
@@ -62,7 +62,7 @@ jobs:
         run: ./mvnw -B verify
       - name: Upload Jacoco report
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: jacoco-central-simulator
           path: apps/central-simulator/target/site/jacoco
@@ -87,7 +87,7 @@ jobs:
         run: ./mvnw -B -Pmutation clean test org.pitest:pitest-maven:mutationCoverage
       - name: Upload PITest report
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: pitest-portability-api
           path: apps/portability-api/target/pit-reports
@@ -108,7 +108,7 @@ jobs:
         working-directory: apps/web
     steps:
       - uses: actions/checkout@v5
-      - uses: pnpm/action-setup@v4
+      - uses: pnpm/action-setup@v6
         with:
           version: 10.18.2
       - uses: actions/setup-node@v5
@@ -139,7 +139,7 @@ jobs:
     needs: [backend-portability-api, backend-central-simulator, frontend]
     steps:
       - uses: actions/checkout@v5
-      - uses: pnpm/action-setup@v4
+      - uses: pnpm/action-setup@v6
         with:
           version: 10.18.2
       - uses: actions/setup-node@v5
