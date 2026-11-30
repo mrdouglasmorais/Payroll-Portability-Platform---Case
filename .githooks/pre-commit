@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
 # Fast local gate: Spotless on touched Java modules + oxlint for web.
 # Coverage (≥80%) and mutation stay on verify / pre-push / CI.
+# Restage only paths that were already staged. Spotless formats the module,
+# and git add -u would also pick up unrelated edits and deletions there.
 set -euo pipefail
 
 ROOT="$(git rev-parse --show-toplevel)"
@@ -9,16 +11,25 @@ cd "$ROOT"
 staged="$(git diff --cached --name-only --diff-filter=ACMR || true)"
 [ -z "${staged}" ] && exit 0
 
+restage() {
+  local prefix="$1"
+  local paths
+  paths="$(printf '%s\n' "${staged}" | grep -F "${prefix}/" || true)"
+  if [ -n "${paths}" ]; then
+    printf '%s\n' "${paths}" | git add --pathspec-from-file=-
+  fi
+}
+
 if printf '%s\n' "${staged}" | grep -Eq '^apps/portability-api/.*\.(java)$|^apps/portability-api/pom\.xml$'; then
   echo "[pre-commit] Spotless apply — portability-api"
   (cd apps/portability-api && ./mvnw -q spotless:apply)
-  git add -u -- apps/portability-api
+  restage "apps/portability-api"
 fi
 
 if printf '%s\n' "${staged}" | grep -Eq '^apps/central-simulator/.*\.(java)$|^apps/central-simulator/pom\.xml$'; then
   echo "[pre-commit] Spotless apply — central-simulator"
   (cd apps/central-simulator && ./mvnw -q spotless:apply)
-  git add -u -- apps/central-simulator
+  restage "apps/central-simulator"
 fi
 
 if printf '%s\n' "${staged}" | grep -Eq '^apps/web/.*\.(ts|tsx)$|^apps/web/package\.json$'; then

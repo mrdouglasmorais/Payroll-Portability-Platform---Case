@@ -112,19 +112,24 @@ public class CentralPortabilityWorker {
                         // Span attrs only (not metric labels) — enables Tempo TraceQL by
                         // correlation.id
                         .highCardinalityKeyValue("operation.id", job.operationId().toString());
-        operationRepository
-                .findById(job.operationId())
-                .map(PortabilityOperation::correlationId)
-                .filter(c -> c != null && !c.isBlank())
-                .ifPresent(c -> observation.highCardinalityKeyValue("correlation.id", c));
         observation.start();
         String outcome = "error";
         try (Observation.Scope scope = observation.openScope()) {
             putJobMdc(job);
             try {
+                // After claim: a read failure must reschedule or exhaust. Outside this handler
+                // the job stays RUNNING and claim does not increment attempts.
                 operationRepository
                         .findById(job.operationId())
-                        .ifPresent(op -> putCorrelationMdc(op.correlationId()));
+                        .ifPresent(
+                                op -> {
+                                    putCorrelationMdc(op.correlationId());
+                                    if (op.correlationId() != null
+                                            && !op.correlationId().isBlank()) {
+                                        observation.highCardinalityKeyValue(
+                                                "correlation.id", op.correlationId());
+                                    }
+                                });
                 if (SUBMIT.equals(job.jobType())) {
                     outcome = submit(job);
                 } else if (POLL.equals(job.jobType())) {
