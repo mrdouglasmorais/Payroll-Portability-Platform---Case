@@ -57,7 +57,7 @@ async function selectOpenParcelAndContinue(page: Page) {
 }
 
 async function fillDestinationAndReview(page: Page, account = '77777-0') {
-  await page.getByLabel('Credor cessionário').fill('creditor-playwright')
+  await expect(page.getByLabel(/Credor cessionário/i)).toHaveValue('creditor-x')
   await page.getByLabel('Banco').fill('001')
   await page.getByLabel('Agência').fill('1234')
   await page.getByLabel('Conta').fill(account)
@@ -146,12 +146,9 @@ for (const viewport of [
 
     // 3. Conta de recebimento — keyboard focus + fill + axe
     await assertNoAxeViolations(page, `destino (${viewport.name})`)
-    const creditor = page.getByLabel('Credor cessionário')
-    await creditor.focus()
-    await expect(creditor).toBeFocused()
-    await creditor.fill('creditor-a11y')
-    await page.keyboard.press('Tab')
+    await expect(page.getByLabel(/Credor cessionário/i)).toHaveValue('creditor-x')
     const bank = page.getByLabel('Banco')
+    await bank.focus()
     await expect(bank).toBeFocused()
     await bank.fill('001')
     await page.keyboard.press('Tab')

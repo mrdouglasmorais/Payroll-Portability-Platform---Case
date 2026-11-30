@@ -87,7 +87,7 @@ PARCELA="$(python3 -c 'import json,sys; a=json.load(sys.stdin); print(next(i["pa
 
 IDEM="recover-$(uuidgen | tr '[:upper:]' '[:lower:]')"
 CREATE_BODY=$(cat <<EOF
-{"beneficiarioId":"ben-recover","parcelas":["${PARCELA}"],"credorCessionario":"creditor-recover","contaRecebimento":{"banco":"001","agencia":"1234","conta":"55555-0"}}
+{"beneficiarioId":"ben-recover","parcelas":["${PARCELA}"],"credorCessionario":"creditor-x","contaRecebimento":{"banco":"001","agencia":"1234","conta":"55555-0"}}
 EOF
 )
 raw="$(post_json /api/v1/operacoes-portabilidade "$CREATE_BODY" -H "Idempotency-Key: ${IDEM}")"
