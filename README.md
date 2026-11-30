@@ -327,9 +327,9 @@ O desafio pede uso auditável de IA. Skills em `.agents/skills/`; evidências em
 
 | Campo | Valor |
 | --- | --- |
-| SHA (tip `main`) | `1b423979d13187575e1bee1b25f04ffd60586088` |
-| CI no tip | [SUCCESS 8/8](https://github.com/mrdouglasmorais/Payroll-Portability-Platform---Case/actions/runs/45941296057) |
-| Tip branch PR | `1500441445ddb368de28dfde8b899a7e59da7cb2` (`feat/lab-complements-interview`) — [SUCCESS 8/8](https://github.com/mrdouglasmorais/Payroll-Portability-Platform---Case/actions/runs/46217713948) (`mutation` skipped no PR) |
-| Última CI verde conhecida | tip `main` acima; tip anterior com falha: `bef4234` [FAIL compose-smoke](https://github.com/mrdouglasmorais/Payroll-Portability-Platform---Case/actions/runs/45940063545) |
+| SHA (tip `main`) | `c15760b720bc4a7aa424cdc2920e4111742d490c` |
+| CI no tip `main` | ver Actions no tip; tip anterior documentado abaixo |
+| Tip branch PR | `fix/pendencias-review` — [SUCCESS](https://github.com/mrdouglasmorais/Payroll-Portability-Platform---Case/actions/runs/46536141757) (PR [#15](https://github.com/mrdouglasmorais/Payroll-Portability-Platform---Case/pull/15); `mutation` skipped no PR) |
+| Última CI verde conhecida (PR) | [run 46536141757](https://github.com/mrdouglasmorais/Payroll-Portability-Platform---Case/actions/runs/46536141757) SUCCESS (backends, frontend, compose-smoke + Playwright, CodeQL, Trivy, Gitleaks, OpenAPI) |
 
 Não declare CI verde para commits ainda não publicados **nem** para tip com Actions vermelho.
