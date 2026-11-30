@@ -43,5 +43,5 @@ E2E Compose/Playwright: ver sessão/PR se executados neste ambiente; caso contr�
 
 - Validation: PASS (Maven verify ambos apps + web test/build); E2E Compose pode ser NOT_RUN se não rodado
 - Human review / decision: pending (este PR)
-- Commit reference: (preencher após push)
+- Commit reference: `d6044bb17e71f78ec9b4164dff5114b5ffeafd26`
 - Remaining risks: lab volumes com V12 antiga precisam `flyway repair` após pull; canal/evidência de consentimento ainda limitação; CI tip a confirmar após push
