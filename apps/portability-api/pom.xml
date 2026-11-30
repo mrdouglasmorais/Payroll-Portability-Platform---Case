@@ -23,7 +23,7 @@
     <postgresql.version>42.7.15</postgresql.version>
     <commons-codec.version>1.23.0</commons-codec.version>
     <jacoco.version>0.8.14</jacoco.version>
-    <spotless.version>2.46.1</spotless.version>
+    <spotless.version>3.12.0</spotless.version>
     <pitest.version>1.20.0</pitest.version>
     <pitest-junit5.version>1.2.2</pitest-junit5.version>
     <!-- Line coverage gate for domain + application (adapters excluded below). -->
