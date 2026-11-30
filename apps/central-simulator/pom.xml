@@ -22,12 +22,24 @@
     <!-- Boot 4.2.0 BOM pins: bump past Mend/CVE floors until Boot patch release. -->
     <postgresql.version>42.7.15</postgresql.version>
     <commons-codec.version>1.23.0</commons-codec.version>
-    <jacoco.version>0.8.14</jacoco.version>
+    <!-- Mockito 5.24.0 pins 3.3; CVE-2026-116486 is fixed in 3.6. Boot has no property. -->
+    <objenesis.version>3.6</objenesis.version>
+    <jacoco.version>0.8.16</jacoco.version>
     <spotless.version>3.12.0</spotless.version>
-    <pitest.version>1.20.0</pitest.version>
-    <pitest-junit5.version>1.2.2</pitest-junit5.version>
+    <pitest.version>1.30.2</pitest.version>
+    <pitest-junit5.version>1.2.3</pitest-junit5.version>
     <jacoco.coverage.minimum>0.80</jacoco.coverage.minimum>
   </properties>
+
+  <dependencyManagement>
+    <dependencies>
+      <dependency>
+        <groupId>org.objenesis</groupId>
+        <artifactId>objenesis</artifactId>
+        <version>${objenesis.version}</version>
+      </dependency>
+    </dependencies>
+  </dependencyManagement>
 
   <dependencies>
     <dependency>

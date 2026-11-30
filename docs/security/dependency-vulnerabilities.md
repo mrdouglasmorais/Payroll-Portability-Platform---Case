@@ -14,6 +14,7 @@ Registro das vulnerabilidades apontadas pelo Mend.io (JetBrains Package Checker)
 | PostgreSQL JDBC (SQLi / parser) | `org.postgresql:postgresql` `42.7.14` (BOM) | Override `<postgresql.version>42.7.15</postgresql.version>` |
 | `android-json` DoS (aninhamento) | `com.vaadin.external.google:android-json` (teste via JSONAssert) | Excluir; substituir por `org.json:json:20260814` (teste) |
 | Commons Codec (Blake3 docs / KDF) | `commons-codec` `1.22.1` (teste via Testcontainers) | Override `<commons-codec.version>1.23.0</commons-codec.version>` |
+| Objenesis ([CVE-2026-116486](https://www.mend.io/vulnerability-database/CVE-2026-116486/)) | `org.objenesis:objenesis` `3.3` (teste via Mockito) | `dependencyManagement` em **3.6** |
 
 Validação local (unit): `./mvnw -B -f apps/portability-api/pom.xml -Punit test` e equivalente em `central-simulator` — **PASS**. Árvore sem `org.apache.tomcat.embed:*`.
 
@@ -54,6 +55,15 @@ Neste lab **não** usamos cluster Tomcat — o risco prático de `CVE-2026-13332
 - **Caminho:** `spring-boot-starter-test` → `jsonassert` → `android-json`
 - **Remediação:** exclusion + `org.json:json:20260814` (`test`)
 
+## Objenesis (somente teste) — CVE-2026-116486
+
+- **Fonte:** [Mend CVE-2026-116486](https://www.mend.io/vulnerability-database/CVE-2026-116486/)
+- **CWE:** CWE-386 (confusão de tipo). O cache de `ObjenesisBase.getInstantiatorOf()` usa `clazz.getName()`. Duas classes com o mesmo nome em class loaders diferentes colidem, e `newInstance()` devolve o tipo errado.
+- **Faixa:** `org.objenesis:objenesis` `>=1.0` e `<3.6`. Fix: **3.6**.
+- **CVSS v3:** 4.5 (local, complexidade alta). Não está no classpath de produção.
+- **Caminho:** `spring-boot-starter-test` → `mockito-core` 5.24.0, que declara `objenesis` **3.3** direto. O BOM do Boot 4.2.0 não tem propriedade `objenesis.version`.
+- **Remediação:** `<objenesis.version>3.6</objenesis.version>` e `dependencyManagement` nos dois `pom.xml`. A exclusão de `android-json` no mesmo starter continua sendo o CVE-2026-110974, outro artefato.
+
 ## commons-codec (somente teste)
 
 - **CVE-2026-119078** (e correlatos Mend) — Blake3 `doFinalize` / documentação KDF; fix documental em `1.23.0`
@@ -87,11 +97,13 @@ PRs de security updates são agrupados por ecossistema (`applies-to: security-up
 
 ## Como revalidar
 
+O `./mvnw` da raiz força o pom do lab e ignora outro `-f`. Use o wrapper de cada app.
+
 ```bash
-./mvnw -B -f apps/portability-api/pom.xml dependency:tree | rg -i 'tomcat|jetty-server|postgresql|android-json|commons-codec'
-./mvnw -B -f apps/central-simulator/pom.xml dependency:tree | rg -i 'tomcat|jetty-server|postgresql|android-json|commons-codec'
-./mvnw -B -f apps/portability-api/pom.xml -Punit test
-./mvnw -B -f apps/central-simulator/pom.xml -Punit test
+./apps/portability-api/mvnw -B -f apps/portability-api/pom.xml dependency:tree -Dincludes=org.objenesis:objenesis
+./apps/central-simulator/mvnw -B -f apps/central-simulator/pom.xml dependency:tree -Dincludes=org.objenesis:objenesis
+./apps/portability-api/mvnw -B -f apps/portability-api/pom.xml -Punit test
+./apps/central-simulator/mvnw -B -f apps/central-simulator/pom.xml -Punit test
 ```
 
-Esperado: **sem** `org.apache.tomcat.embed`; Jetty `12.1.15`; PostgreSQL `42.7.15`; codec `1.23.0`; sem `android-json`.
+Esperado: **sem** `org.apache.tomcat.embed`; Jetty `12.1.15`; PostgreSQL `42.7.15`; codec `1.23.0`; sem `android-json`; Objenesis `3.6`.

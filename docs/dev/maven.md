@@ -71,7 +71,7 @@ cd apps/central-simulator
 |---|---|---|
 | Spotless | pre-commit + CI `spotless:check` | `ratchetFrom origin/main` |
 | Jacoco line ≥ 80% | `mvn verify` + pre-push + CI | Unit **+** IT combinados |
-| PITest (domínio) | `-Pmutation` + CI `main` / label `mutation` | Threshold 55% (unit drivers); HTML em `target/pit-reports/` |
+| PITest (domínio) | `-Pmutation` + CI `main` / label `mutation` | Threshold 55% só na `portability-api`. O mesmo piso no `central-simulator` não fecha (28% killed / 76% test strength em 1.20 e 1.30) e não entra no CI |
 | Hooks | `./scripts/install-git-hooks.sh` | pre-push usa `clean verify` |
 
 Pular pre-push uma vez: `SKIP_QUALITY_HOOKS=1 git push`.
