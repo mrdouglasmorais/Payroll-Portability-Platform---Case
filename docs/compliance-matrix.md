@@ -17,7 +17,7 @@ PDF divergences: [architecture/contract-divergences.md](architecture/contract-di
 
 | ID | Origem | Requisito | Obrigatoriedade | Spec | ADR | Implementação | Teste | Evidência | Status | Risco residual |
 |---|---|---|---|---|---|---|---|---|---|---|
-| RF01 | PDF p.1–2 | Opt-in / autorização com id único | Obrigatório | SPEC-001 | ADR-004 | Controllers + Central | `PortabilityApiWebTest`, dual-stack, Playwright | tip AI-024 + last green `d0dcbbc` | PASS | Sem auth de operador (lab) |
+| RF01 | PDF p.1–2 | Opt-in / autorização com id único | Obrigatório | SPEC-001 | ADR-004 | Controllers + Central | `PortabilityApiWebIT`, dual-stack, Playwright | tip AI-024 + last green `d0dcbbc` | PASS | Sem auth de operador (lab) |
 | RF02 | PDF p.2 | Agenda futura autorizada | Obrigatório | SPEC-002 | ADR-004 | `SyncAgendaService` | dual-stack, Playwright, agenda sync IT | tip AI-024 | PASS | Status agenda `OPEN` (não `ABERTA` do PDF) — documentado |
 | RF03 | PDF p.2 | Seleção 1..N + conta + elegibilidade | Obrigatório | SPEC-003 | ADR-011 | `CreatePortabilityService` | create atomic, order, concurrent | tip AI-024 | PASS | Conta achatada na borda Central — documentado |
 | RF04 | PDF p.2 | Async status; conta só na confirmação | Obrigatório | SPEC-004 | ADR-006/010 | Worker + Central + TrackingStep `contaEfetivada` | worker + recovery scripts + wizard | AI-022 / tip AI-024 | PASS | Kill pré-persistência do protocolo residual |

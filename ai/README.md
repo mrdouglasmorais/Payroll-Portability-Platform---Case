@@ -2,7 +2,7 @@
 
 Catálogo de skills: `.agents/skills/` (33). Instruções do projeto: `AGENTS.md`. Skills são procedimentos, não agentes autônomos.
 
-Use `sessions/TEMPLATE.md` para evidência. Sessões em `sessions/` (`AI-000` … `AI-023`).
+Use `sessions/TEMPLATE.md` para evidência. Sessões em `sessions/` (`AI-000` … `AI-025`).
 
 ## Defesa no code review (exemplos concretos)
 
@@ -41,5 +41,6 @@ Não trate narrativa de sessão como prova sem comando executado. Humanos aprova
 | AI-022 | RF4/RF5 conta + histórico |
 | AI-023 | Paginação do histórico |
 | AI-024 | Alinhamento docs vs código (matriz/ADRs) |
+| AI-025 | Postman + seeds personas entrevista |
 
 Nunca publique segredos ou dados reais de beneficiários.

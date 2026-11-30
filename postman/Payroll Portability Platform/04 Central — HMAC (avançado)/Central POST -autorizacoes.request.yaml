@@ -1,0 +1,12 @@
+$kind: http-request
+name: Central POST /autorizacoes
+url: "{{centralBaseUrl}}/autorizacoes"
+method: POST
+body:
+  type: text
+  content: |-
+    {
+      "beneficiarioId": "{{beneficiarioId}}",
+      "convenioId": "{{convenioId}}"
+    }
+order: 1000

@@ -11,4 +11,4 @@ Both services persist scoped idempotency keys. **Platform** uses a semantic fing
 Concurrent equal requests produce one operation and one protocol; different keys cannot double-port same installment.
 
 ## Evidence
-Platform: `CreatePortabilityServiceTest`, `PortabilityApiWebTest` (409 on payload mismatch). Central: M3 `CentralHmacIntegrationTest`.
+Platform: `CreatePortabilityServiceIT`, `PortabilityApiWebIT` (409 on payload mismatch). Central: M3 `CentralHmacIT`.

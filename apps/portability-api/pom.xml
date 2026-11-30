@@ -19,16 +19,54 @@
 
   <properties>
     <java.version>25</java.version>
+    <!-- Boot 4.2.0 BOM pins: bump past Mend/CVE floors until Boot patch release. -->
+    <postgresql.version>42.7.15</postgresql.version>
+    <commons-codec.version>1.23.0</commons-codec.version>
+    <jacoco.version>0.8.14</jacoco.version>
+    <spotless.version>2.46.1</spotless.version>
+    <pitest.version>1.20.0</pitest.version>
+    <pitest-junit5.version>1.2.2</pitest-junit5.version>
+    <!-- Line coverage gate for domain + application (adapters excluded below). -->
+    <jacoco.coverage.minimum>0.80</jacoco.coverage.minimum>
   </properties>
 
   <dependencies>
     <dependency>
       <groupId>org.springframework.boot</groupId>
       <artifactId>spring-boot-starter-web</artifactId>
+      <exclusions>
+        <!-- Tomcat 11.0.29 still carries CVE-2026-133325 (cluster TLS-PSK); 11.0.30 not released. -->
+        <exclusion>
+          <groupId>org.springframework.boot</groupId>
+          <artifactId>spring-boot-starter-tomcat</artifactId>
+        </exclusion>
+      </exclusions>
+    </dependency>
+    <dependency>
+      <groupId>org.springframework.boot</groupId>
+      <artifactId>spring-boot-starter-jetty</artifactId>
+      <exclusions>
+        <!-- Keep Tomcat off the classpath entirely (Jetty uses Expressly for EL). -->
+        <exclusion>
+          <groupId>org.apache.tomcat.embed</groupId>
+          <artifactId>tomcat-embed-el</artifactId>
+        </exclusion>
+      </exclusions>
+    </dependency>
+    <dependency>
+      <groupId>org.glassfish.expressly</groupId>
+      <artifactId>expressly</artifactId>
+      <version>6.0.0</version>
     </dependency>
     <dependency>
       <groupId>org.springframework.boot</groupId>
       <artifactId>spring-boot-starter-validation</artifactId>
+      <exclusions>
+        <exclusion>
+          <groupId>org.apache.tomcat.embed</groupId>
+          <artifactId>tomcat-embed-el</artifactId>
+        </exclusion>
+      </exclusions>
     </dependency>
     <dependency>
       <groupId>org.springframework.boot</groupId>
@@ -67,6 +105,19 @@
       <groupId>org.springframework.boot</groupId>
       <artifactId>spring-boot-starter-test</artifactId>
       <scope>test</scope>
+      <exclusions>
+        <!-- Unmaintained org.json fork (CVE-2026-110974); no patched release — replace below. -->
+        <exclusion>
+          <groupId>com.vaadin.external.google</groupId>
+          <artifactId>android-json</artifactId>
+        </exclusion>
+      </exclusions>
+    </dependency>
+    <dependency>
+      <groupId>org.json</groupId>
+      <artifactId>json</artifactId>
+      <version>20260814</version>
+      <scope>test</scope>
     </dependency>
     <dependency>
       <groupId>com.tngtech.archunit</groupId>
@@ -91,7 +142,202 @@
       <plugin>
         <groupId>org.springframework.boot</groupId>
         <artifactId>spring-boot-maven-plugin</artifactId>
+        <executions>
+          <execution>
+            <goals>
+              <goal>build-info</goal>
+            </goals>
+          </execution>
+        </executions>
+      </plugin>
+      <plugin>
+        <groupId>com.diffplug.spotless</groupId>
+        <artifactId>spotless-maven-plugin</artifactId>
+        <version>${spotless.version}</version>
+        <configuration>
+          <!-- Only enforce on files changed since main — avoids mass reformat. -->
+          <ratchetFrom>origin/main</ratchetFrom>
+          <java>
+            <includes>
+              <include>src/main/java/**/*.java</include>
+              <include>src/test/java/**/*.java</include>
+            </includes>
+            <googleJavaFormat>
+              <version>1.28.0</version>
+              <style>AOSP</style>
+            </googleJavaFormat>
+            <removeUnusedImports/>
+            <trimTrailingWhitespace/>
+            <endWithNewline/>
+          </java>
+        </configuration>
+        <!-- Invoked by git hooks / CI quality job: ./mvnw -B spotless:check -->
+      </plugin>
+      <!-- Unit: *Test.java (Surefire). Integration: *IT.java (Failsafe). -->
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-surefire-plugin</artifactId>
+        <configuration>
+          <includes>
+            <include>**/*Test.java</include>
+          </includes>
+          <excludes>
+            <exclude>**/*IT.java</exclude>
+          </excludes>
+          <trimStackTrace>true</trimStackTrace>
+          <reportFormat>plain</reportFormat>
+          <consoleOutputReporter>
+            <disable>false</disable>
+          </consoleOutputReporter>
+        </configuration>
+      </plugin>
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-failsafe-plugin</artifactId>
+        <executions>
+          <execution>
+            <goals>
+              <goal>integration-test</goal>
+              <goal>verify</goal>
+            </goals>
+          </execution>
+        </executions>
+        <configuration>
+          <includes>
+            <include>**/*IT.java</include>
+          </includes>
+          <!-- Inherit Jacoco agent from prepare-agent (@{argLine}). -->
+          <argLine>@{argLine}</argLine>
+          <trimStackTrace>true</trimStackTrace>
+          <reportFormat>plain</reportFormat>
+        </configuration>
+      </plugin>
+      <plugin>
+        <groupId>org.jacoco</groupId>
+        <artifactId>jacoco-maven-plugin</artifactId>
+        <version>${jacoco.version}</version>
+        <configuration>
+          <excludes>
+            <!-- Bootstraps / framework wiring — covered by smoke + ITs, not line gate. -->
+            <exclude>**/PortabilityApiApplication.class</exclude>
+            <exclude>**/shared/config/**</exclude>
+            <exclude>**/adapter/web/dto/**</exclude>
+            <exclude>**/integration/central/*Properties.class</exclude>
+            <exclude>**/integration/central/*Request.class</exclude>
+            <exclude>**/integration/central/*Item.class</exclude>
+            <exclude>**/integration/central/*Status.class</exclude>
+          </excludes>
+        </configuration>
+        <executions>
+          <execution>
+            <id>jacoco-prepare</id>
+            <goals>
+              <goal>prepare-agent</goal>
+            </goals>
+          </execution>
+          <!-- Report after Failsafe so unit + IT coverage are combined. -->
+          <execution>
+            <id>jacoco-report</id>
+            <phase>verify</phase>
+            <goals>
+              <goal>report</goal>
+            </goals>
+          </execution>
+          <execution>
+            <id>jacoco-check</id>
+            <phase>verify</phase>
+            <goals>
+              <goal>check</goal>
+            </goals>
+            <configuration>
+              <rules>
+                <rule>
+                  <element>BUNDLE</element>
+                  <limits>
+                    <limit>
+                      <counter>LINE</counter>
+                      <value>COVEREDRATIO</value>
+                      <minimum>${jacoco.coverage.minimum}</minimum>
+                    </limit>
+                  </limits>
+                </rule>
+              </rules>
+            </configuration>
+          </execution>
+        </executions>
       </plugin>
     </plugins>
   </build>
+
+  <profiles>
+    <!-- Fast unit only (no Docker). Example: ./mvnw -Punit test -->
+    <profile>
+      <id>unit</id>
+      <properties>
+        <skipITs>true</skipITs>
+      </properties>
+    </profile>
+    <!-- Domain mutation against unit tests only (never Spring/Testcontainers ITs). -->
+    <profile>
+      <id>mutation</id>
+      <properties>
+        <skipITs>true</skipITs>
+      </properties>
+      <build>
+        <plugins>
+          <plugin>
+            <groupId>org.pitest</groupId>
+            <artifactId>pitest-maven</artifactId>
+            <version>${pitest.version}</version>
+            <dependencies>
+              <dependency>
+                <groupId>org.pitest</groupId>
+                <artifactId>pitest-junit5-plugin</artifactId>
+                <version>${pitest-junit5.version}</version>
+              </dependency>
+            </dependencies>
+            <configuration>
+              <!-- Unit drivers only (*IT / ArchUnit excluded). Baseline soft floor; raise with more domain units. -->
+              <targetClasses>
+                <param>br.com.payroll.portability.portability.domain.*</param>
+                <param>br.com.payroll.portability.consent.domain.*</param>
+                <param>br.com.payroll.portability.consent.application.*</param>
+                <param>br.com.payroll.portability.integration.integrity.*</param>
+                <param>br.com.payroll.portability.shared.domain.*</param>
+                <param>br.com.payroll.portability.schedule.application.*</param>
+                <param>br.com.payroll.portability.portability.adapter.worker.JobBackoff</param>
+              </targetClasses>
+              <targetTests>
+                <param>br.com.payroll.portability.consent.domain.*</param>
+                <param>br.com.payroll.portability.consent.application.*</param>
+                <param>br.com.payroll.portability.integration.integrity.*</param>
+                <param>br.com.payroll.portability.portability.domain.*</param>
+                <param>br.com.payroll.portability.shared.domain.*</param>
+                <param>br.com.payroll.portability.schedule.application.*</param>
+                <param>br.com.payroll.portability.portability.adapter.worker.JobBackoffTest</param>
+              </targetTests>
+              <excludedTestClasses>
+                <param>**.*IT</param>
+                <param>**.ArchitectureTest</param>
+              </excludedTestClasses>
+              <mutators>
+                <mutator>DEFAULTS</mutator>
+              </mutators>
+              <outputFormats>
+                <outputFormat>HTML</outputFormat>
+                <outputFormat>XML</outputFormat>
+              </outputFormats>
+              <reportsDirectory>${project.build.directory}/pit-reports</reportsDirectory>
+              <timestampedReports>false</timestampedReports>
+              <failWhenNoMutations>true</failWhenNoMutations>
+              <!-- Soft floor for unit-only mutation (IT-backed score was ~90%). -->
+              <mutationThreshold>55</mutationThreshold>
+              <verbose>false</verbose>
+            </configuration>
+            <!-- ./mvnw -B -Pmutation clean test org.pitest:pitest-maven:mutationCoverage -->
+          </plugin>
+        </plugins>
+      </build>
+    </profile>
+  </profiles>
 </project>

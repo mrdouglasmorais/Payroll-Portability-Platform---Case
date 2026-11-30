@@ -1,0 +1,20 @@
+$kind: http-request
+url: "{{platformBaseUrl}}/api/v1/beneficiarios/{{beneficiarioId}}/agenda"
+method: GET
+headers:
+  X-Correlation-Id: "{{correlationId}}"
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('200 OK', () => pm.response.to.have.status(200));
+      const items = pm.response.json();
+      pm.test('array de parcelas', () => pm.expect(items).to.be.an('array'));
+      const open = items.find(i => i.status === 'OPEN');
+      if (open) {
+        pm.environment.set('parcelaId', open.parcelaId);
+        console.log('parcela OPEN selecionada:', open.parcelaId, open.valor);
+      } else {
+        console.warn('Nenhuma OPEN — rode scripts/lab-seed-interview-personas.sh ou compose down -v');
+      }
+    language: text/javascript
+order: 2000

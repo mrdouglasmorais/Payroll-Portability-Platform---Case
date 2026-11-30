@@ -1,0 +1,9 @@
+# Use this workspace to collaborate
+workspace:
+  id: cf98e28d-e820-4576-8ae0-c6d34eb9afbb
+
+localResources:
+  collections:
+    - ../Payroll Portability Platform
+  environments:
+    - ../Local Lab.environment.yaml

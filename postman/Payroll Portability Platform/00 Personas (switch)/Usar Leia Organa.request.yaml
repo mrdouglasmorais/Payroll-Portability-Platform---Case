@@ -1,0 +1,15 @@
+$kind: http-request
+url: "{{platformBaseUrl}}/api/v1/beneficiarios/{{benLeia}}/agenda"
+method: GET
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.environment.set('beneficiarioId', 'ben-leia');
+      pm.environment.set('parcelaId', 'parcela-leia-1');
+      pm.environment.set('personaNome', 'Leia Organa');
+      pm.environment.set('personaEmail', 'leia@alderaan.lab');
+      pm.environment.set('idempotencyKey', 'idem-leia-' + Date.now());
+      pm.environment.set('correlationId', 'corr-leia-' + Date.now());
+      console.log('Persona → Leia Organa / ben-leia');
+    language: text/javascript
+order: 1200

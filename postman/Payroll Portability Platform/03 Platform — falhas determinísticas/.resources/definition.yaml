@@ -1,0 +1,3 @@
+$kind: collection
+description: Sufixos -reject / -503 / -timeout na Central. Autorize a persona de falha antes de criar.
+order: 4000

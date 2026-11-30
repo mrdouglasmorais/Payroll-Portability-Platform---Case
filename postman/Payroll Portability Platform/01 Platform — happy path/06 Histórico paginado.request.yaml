@@ -1,0 +1,21 @@
+$kind: http-request
+url: "{{platformBaseUrl}}/api/v1/operacoes-portabilidade?beneficiarioId={{beneficiarioId}}&page=0&size=10"
+method: GET
+headers:
+  X-Correlation-Id: "{{correlationId}}"
+queryParams:
+  beneficiarioId: "{{beneficiarioId}}"
+  page: "0"
+  size: "10"
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('200 OK', () => pm.response.to.have.status(200));
+      const page = pm.response.json();
+      pm.test('OperationPage', () => {
+        pm.expect(page).to.have.property('items');
+        pm.expect(page).to.have.property('page');
+        pm.expect(page).to.have.property('size');
+      });
+    language: text/javascript
+order: 7000

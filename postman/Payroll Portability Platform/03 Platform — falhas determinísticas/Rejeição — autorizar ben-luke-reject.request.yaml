@@ -1,0 +1,23 @@
+$kind: http-request
+url: "{{platformBaseUrl}}/api/v1/autorizacoes"
+method: POST
+headers:
+  Content-Type: application/json
+  X-Correlation-Id: corr-reject-setup
+body:
+  type: text
+  content: |-
+    {
+      "beneficiarioId": "ben-luke-reject",
+      "convenioId": "{{convenioId}}"
+    }
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.environment.set('beneficiarioId', 'ben-luke-reject');
+      pm.environment.set('parcelaId', 'parcela-luke-reject-1');
+      pm.environment.set('idempotencyKey', 'idem-reject-' + Date.now());
+      pm.environment.set('correlationId', 'corr-reject-' + Date.now());
+      pm.test('201', () => pm.response.to.have.status(201));
+    language: text/javascript
+order: 1000

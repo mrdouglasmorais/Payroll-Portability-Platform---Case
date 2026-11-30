@@ -1,0 +1,13 @@
+$kind: http-request
+url: "{{platformBaseUrl}}/api/v1/operacoes-portabilidade/{{operationId}}/eventos"
+method: GET
+headers:
+  X-Correlation-Id: "{{correlationId}}"
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('200 OK', () => pm.response.to.have.status(200));
+      const events = pm.response.json();
+      pm.test('trilha append-only', () => pm.expect(events).to.be.an('array').and.not.empty);
+    language: text/javascript
+order: 6000

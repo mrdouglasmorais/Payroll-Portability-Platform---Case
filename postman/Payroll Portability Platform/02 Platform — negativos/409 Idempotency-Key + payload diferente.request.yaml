@@ -1,0 +1,29 @@
+$kind: http-request
+description: Rode após 03 Criar. Mesma key + conta diferente → 409.
+url: "{{platformBaseUrl}}/api/v1/operacoes-portabilidade"
+method: POST
+headers:
+  Content-Type: application/json
+  Idempotency-Key: "{{idempotencyKey}}"
+  X-Correlation-Id: "{{correlationId}}"
+body:
+  type: text
+  content: |-
+    {
+      "beneficiarioId": "{{beneficiarioId}}",
+      "parcelas": ["{{parcelaId}}"],
+      "credorCessionario": "{{credorCessionario}}",
+      "contaRecebimento": {
+        "banco": "{{banco}}",
+        "agencia": "{{agencia}}",
+        "conta": "conta-diferente-409"
+      }
+    }
+scripts:
+  - type: beforeRequest
+    code: // Reuses idempotencyKey from happy path but changes conta → fingerprint mismatch
+    language: text/javascript
+  - type: afterResponse
+    code: pm.test('409 Conflict', () => pm.response.to.have.status(409));
+    language: text/javascript
+order: 1000

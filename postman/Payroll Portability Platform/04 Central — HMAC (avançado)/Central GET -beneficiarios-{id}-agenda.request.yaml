@@ -1,0 +1,5 @@
+$kind: http-request
+name: Central GET /beneficiarios/{id}/agenda
+url: "{{centralBaseUrl}}/beneficiarios/{{beneficiarioId}}/agenda"
+method: GET
+order: 2000

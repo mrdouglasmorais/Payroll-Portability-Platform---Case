@@ -1,0 +1,38 @@
+$kind: collection
+description: "Assina cada request (docs/architecture/hmac-canonical.md). Segredo: hmacSecret do environment."
+scripts:
+  - type: http:beforeRequest
+    code: |-
+      const CryptoJS = require('crypto-js');
+      const method = pm.request.method.toUpperCase();
+      const path = '/' + (pm.request.url.path || []).join('/');
+      let query = '';
+      if (pm.request.url.query && pm.request.url.query.length) {
+        query = pm.request.url.getQueryString();
+      }
+      let rawBody = '';
+      if (pm.request.body && pm.request.body.mode === 'raw' && pm.request.body.raw) {
+        rawBody = pm.variables.replaceIn(pm.request.body.raw);
+      }
+      const bodyHash = CryptoJS.SHA256(rawBody).toString(CryptoJS.enc.Hex);
+      const ts = Date.now().toString();
+      const nonce = 'n-' + CryptoJS.lib.WordArray.random(16).toString();
+      const keyId = pm.environment.get('hmacKeyId') || 'local-test-key';
+      const corr = pm.environment.get('correlationId') || ('corr-central-' + Date.now());
+      pm.environment.set('correlationId', corr);
+      let idem = '';
+      const idemHeader = pm.request.headers.find(h => h.key && h.key.toLowerCase() === 'idempotency-key');
+      if (idemHeader && idemHeader.value) {
+        idem = pm.variables.replaceIn(idemHeader.value);
+      }
+      const canonical = [method, path, query, bodyHash, ts, nonce, keyId, corr, idem].join('\n');
+      const secret = pm.environment.get('hmacSecret') || 'local-test-hmac-secret';
+      const signature = CryptoJS.HmacSHA256(canonical, secret).toString(CryptoJS.enc.Hex);
+      pm.request.headers.upsert({ key: 'X-Timestamp', value: ts });
+      pm.request.headers.upsert({ key: 'X-Nonce', value: nonce });
+      pm.request.headers.upsert({ key: 'X-Key-Id', value: keyId });
+      pm.request.headers.upsert({ key: 'X-Correlation-Id', value: corr });
+      pm.request.headers.upsert({ key: 'X-Signature', value: signature });
+      pm.request.headers.upsert({ key: 'Content-Type', value: 'application/json' });
+    language: text/javascript
+order: 5000

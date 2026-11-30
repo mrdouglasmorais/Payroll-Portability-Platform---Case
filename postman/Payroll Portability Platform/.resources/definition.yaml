@@ -1,0 +1,12 @@
+$kind: collection
+description: |-
+  Lab collection for exam prep.
+
+  Personas: Luke, Han, Leia, Rey (+ fault twins). Star Wars aliases only — no real interviewer names.  
+
+  Platform = operator API (no HMAC). Central folder signs HMAC per ADR-009.
+
+  See postman/README.md and docs/architecture/seed-inventory.md.
+variables:
+  platformBaseUrl: http://localhost:8080
+  centralBaseUrl: http://localhost:8081

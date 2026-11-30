@@ -1,0 +1,22 @@
+$kind: http-request
+url: "{{platformBaseUrl}}/api/v1/autorizacoes"
+method: POST
+headers:
+  Content-Type: application/json
+body:
+  type: text
+  content: |-
+    {
+      "beneficiarioId": "ben-leia-503",
+      "convenioId": "{{convenioId}}"
+    }
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.environment.set('beneficiarioId', 'ben-leia-503');
+      pm.environment.set('parcelaId', 'parcela-leia-503-1');
+      pm.environment.set('idempotencyKey', 'idem-503-' + Date.now());
+      pm.environment.set('correlationId', 'corr-503-' + Date.now());
+      pm.test('201', () => pm.response.to.have.status(201));
+    language: text/javascript
+order: 3000

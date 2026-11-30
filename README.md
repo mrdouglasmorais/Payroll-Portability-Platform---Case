@@ -22,8 +22,9 @@ Espere os healthchecks e abra:
 | O quê | URL |
 | --- | --- |
 | Console | http://localhost:5173 |
-| API health | http://localhost:8080/actuator/health |
-| Central health | http://localhost:8081/actuator/health |
+| API health | http://localhost:8080/actuator/health (`version` = projeto, `apiVersion` = `v1`) |
+| API status | http://localhost:8080/api/v1/status (`version` + `apiVersion`) |
+| Central health | http://localhost:8081/actuator/health (`version` = projeto) |
 | Grafana (logs / traces / métricas) | http://127.0.0.1:3000 |
 | Prometheus scrape UI | http://127.0.0.1:9090 |
 
@@ -31,24 +32,24 @@ Demo: no console use `ben-ui` / `conv-1` → autorize → escolha parcela → en
 
 Parar: `docker compose down` · reset total: `docker compose down -v`
 
-Sem Docker (JDK 25 + 2 Postgres + pnpm): [docs/dev/maven.md](docs/dev/maven.md) e seção *Rodando sem Docker* abaixo. Debug + k6: [runbook IntelliJ](docs/runbooks/load-test-intellij-debug.md).
+Sem Docker (JDK 25 + 2 Postgres + pnpm): [docs/dev/maven.md](docs/dev/maven.md) e seção *Rodando sem Docker* abaixo. Debug + k6: [runbook IntelliJ](docs/runbooks/load-test-intellij-debug.md). Breakpoints da jornada (`SEQ_*`).
 
 ## Observabilidade local
 
-Compose sobe `otel-lgtm` (Grafana + Tempo + Loki + OTLP em `:4318`). Apps exportam traces/métricas via OTLP; logs vão em **JSON ECS no stdout** (um evento por transição — sem spam).
+Compose sobe `otel-lgtm` (Grafana + Tempo + OTLP em `:4318`). Apps exportam traces/métricas via OTLP; logs vão em **JSON ECS no stdout** (ADR-014 — **sem Loki/OTLP logs**).
 
 ```bash
 # Já coberto por: docker compose up --build -d
 open http://127.0.0.1:3000   # admin / valor de GRAFANA_ADMIN_PASSWORD
 ```
 
-Dashboard home no Grafana: **Portability — Traceability** (ordem fixa saúde → throughput → outcomes → worker → latência → Tempo → logs → USE). Compacto: **Portability — Ops**.
+Dashboard home: **Portability — Traceability** (saúde → throughput/error rates → outcomes → worker → latência → Tempo → **correlationId/stdout** → USE). Compacto: **Portability — Ops**.
 
-Como achar gaps (mesma ordem do board):
+Como achar gaps:
 
-1. **Throughput / erros** — painéis RED do dashboard (ou Prometheus `:9090` scrape opcional).
-2. **Trace** — seção Tempo / Explore → `portability.job` (API→Central no mesmo `traceId`).
-3. **Logs** — `docker compose logs portability-api | rg '"event"|<traceId>'` (ECS stdout; sem OTLP logs).
+1. **Throughput / error %** — painéis RED + ratio 5xx / Central fail (ou Prometheus `:9090`).
+2. **Trace** — Tempo → `portability.job` (attrs `correlation.id` / `operation.id`).
+3. **Logs** — variável `correlationId` no Grafana + `docker compose logs portability-api | rg -F '<correlationId>'`.
 
 Catálogo: [docs/architecture/observability.md](docs/architecture/observability.md). IDE texto: `SPRING_PROFILES_ACTIVE=local`.
 
@@ -97,16 +98,36 @@ Inventário canônico (demos/E2E/k6): ver [docs/architecture/seed-inventory.md](
 | `ben-ui` / `conv-1` | `parcela-ui-1..4` | Console / Playwright |
 | `ben-001` / `conv-1` | `parcela-seed-1..2`, `parcela-load-01..20` | E2E dual-stack / k6 |
 | `ben-recover` / `conv-1` | `parcela-recover-1..2` | Recuperação / restart |
+| `ben-luke` / `ben-han` / `ben-leia` / `ben-rey` | `parcela-{alias}-*` | Entrevista / Postman (`V12`, aliases Star Wars) |
 | Sufixos `*-reject`, `*-503`, `*-timeout` | parcelas de falha + sufixo | Falhas **determinísticas** na Central |
 
 **Clean seed não está disponível** como migration/script executável. `V11` é só marcador documental (no-op). `parcela-seed-3`/`ben-002` podem existir no histórico `V2` e não entram no inventário canônico.
 
-Após uma confirmação, **não reabra parcialmente** parcelas `PORTED`. Em lab descartável: `docker compose down -v`. Sem wipe, parcelas OPEN extras (não reabre PORTED): `./scripts/lab-seed-extra-ui-parcels.sh`.
+Após uma confirmação, **não reabra parcialmente** parcelas `PORTED`. Em lab descartável: `./mvnw -Plab-wipe` (equivale a `docker compose down -v`). Sem wipe, parcelas OPEN extras (não reabre PORTED): `./mvnw -Plab-seed-ui` / `./mvnw -Plab-seed-interview`.
 
-### Flyway V8 / V9 / V11 (Central)
+### Atalhos Maven (lab)
+
+Fachada na raiz (`pom.xml` + `./mvnw`) — não agrega os apps Spring Boot.
+
+| Comando | Efeito |
+| --- | --- |
+| `./mvnw -Plab-help` | Lista atalhos e política (default) |
+| `./mvnw -Plab-seed-interview` | Personas de entrevista (`scripts/lab-seed-interview-personas.sh`) |
+| `./mvnw -Plab-seed-ui` | Parcelas OPEN extras para `ben-ui` |
+| `./mvnw -Plab-seed-load-reject` | Parcelas OPEN `parcela-reject-load-*` para k6 M6 (reject) |
+| `./mvnw -Plab-sync-auth` | Sincroniza autorizações Central ← consents platform |
+| `./mvnw -Plab-reset` | Explica reset; **recusa** reopen financeiro |
+| `./mvnw -Plab-wipe` | `docker compose down -v` (lab descartável) |
+
+Sufixo opcional: `./mvnw -Plab-seed-interview -Dlab.suffix=demo1`.
+
+Postman (exame): [`postman/README.md`](postman/README.md).
+
+### Flyway V8 / V9 / V11 / V12 (Central)
 
 - `V8` historicamente reabriu parcelas de demo no migrate e ainda roda em instalação limpa.
 - `V9` / `V11` são marcadores de política (no-op); **não** apagam nem reabrem seeds.
+- `V12` adiciona personas de entrevista (`ben-luke` / `ben-han` / `ben-leia` / `ben-rey`) + twins de falha.
 - Reset seguro = volumes descartáveis ou `scripts/lab-reset-demo-parcels.sh`.
 
 ## Como demonstrar
@@ -150,9 +171,42 @@ O esboço do PDF sugere `assinatura` no JSON. Aqui a assinatura vai nos headers 
 
 ## Como rodar os testes
 
-Comandos Maven detalhados (clean, `-Dtest`, package, `spring-boot:run`): [docs/dev/maven.md](docs/dev/maven.md).
+Canônico Maven (unit / IT / mutação / Spotless / hooks): [docs/dev/maven.md](docs/dev/maven.md).
+
+### Organização
+
+| Tipo | Como | Docker? |
+| --- | --- | --- |
+| Unit (`*Test`) | Surefire / `./scripts/quality-unit.sh <módulo>` | Não |
+| Integration (`*IT`) | Failsafe + Testcontainers / `./scripts/quality-it.sh <módulo>` | Sim |
+| Verify + Jacoco ≥80% | `./mvnw -B verify` ou `./scripts/quality-verify.sh` | Sim (IT) |
+| Mutação (PITest domínio) | `./scripts/quality-mutation.sh <módulo>` · perfil `-Pmutation` | Não |
+| Frontend | `pnpm test` / `pnpm build` em `apps/web` | Não |
+| Contratos | Redocly CLI nos OpenAPI | Não |
+| E2E / recuperação | scripts abaixo + Playwright | Compose |
+
+### Quality gates (local + CI)
+
+| Gate | Onde | Notas |
+| --- | --- | --- |
+| Spotless (Java) + oxlint (web) | **pre-commit** + CI `spotless:check` | Formatação/lint rápidos |
+| Jacoco line ≥ 80% | `mvn verify` + **pre-push** + CI | Unit **+** IT juntos |
+| PITest (domínio) | `-Pmutation` + CI em `main` **ou** label PR `mutation` | Threshold 55%; só drivers unitários; **não** roda em todo PR |
+| Hooks | `./scripts/install-git-hooks.sh` → `.githooks/` | pre-commit format; pre-push `clean verify` |
 
 ```bash
+./scripts/install-git-hooks.sh   # uma vez por clone
+# Pular pre-push uma vez: SKIP_QUALITY_HOOKS=1 git push
+```
+
+### Comandos (smoke de qualidade)
+
+```bash
+./scripts/quality-verify.sh                  # ambos backends: unit + IT + Jacoco ≥80%
+./scripts/quality-mutation.sh portability-api
+./scripts/quality-mutation.sh central-simulator
+# Relatórios: apps/*/target/site/jacoco/ · apps/*/target/pit-reports/
+
 cd apps/portability-api && ./mvnw -B verify && cd ../..
 cd apps/central-simulator && ./mvnw -B verify && cd ../..
 cd apps/web && pnpm install && pnpm test && pnpm build && cd ../..
@@ -193,7 +247,7 @@ Divergências conscientes do esboço PDF (ex.: agenda `OPEN` vs `ABERTA`, conta 
 
 - Autenticação do operador e controle de acesso por operação
 - Rotação de chave HMAC e mTLS entre plataforma e Central
-- Outbox com broker quando o volume justificar
+- Outbox + SQS (relay) no lugar do poll de `processing_jobs` — roteiro: [docs/architecture/sqs-outbox-interview.md](docs/architecture/sqs-outbox-interview.md) (busque `SQS_START` / `SQS_`)
 - Workers em lote (claim N jobs por ciclo)
 - Painel de reconciliação para `REQUIRES_REVIEW`
 - Política de retenção de dados pessoais / PII
@@ -209,7 +263,9 @@ Divergências conscientes do esboço PDF (ex.: agenda `OPEN` vs `ABERTA`, conta 
 
 ## Decisões arquiteturais
 
-Comece pelo Miro no [mapa 00](https://miro.com/app/board/uXjVEJ1cEDw=/?share_link_id=843643210573&moveToWidget=3458764691629361954) e pelo índice em [system-design.md](docs/architecture/system-design.md). ADRs em `docs/adr/`. Detalhes: [idempotência](docs/architecture/idempotency-and-integrity.md), [lease do worker](docs/architecture/worker-lease.md), [observabilidade](docs/architecture/observability.md), [modelo de dados](docs/architecture/data-model.md), [Maven](docs/dev/maven.md).
+Comece pelo Miro no [mapa 00](https://miro.com/app/board/uXjVEJ1cEDw=/?share_link_id=843643210573&moveToWidget=3458764691629361954) e pelo índice em [system-design.md](docs/architecture/system-design.md). ADRs em `docs/adr/`. Detalhes: [idempotência](docs/architecture/idempotency-and-integrity.md), [lease do worker](docs/architecture/worker-lease.md), [observabilidade](docs/architecture/observability.md), [modelo de dados](docs/architecture/data-model.md), [Maven](docs/dev/maven.md), [vulnerabilidades de dependência (Mend + Dependabot)](docs/security/dependency-vulnerabilities.md).
+
+Supply chain: Dependabot alerts + security updates no GitHub; version updates semanais (Maven / npm / Actions) em [`.github/dependabot.yml`](.github/dependabot.yml); Trivy + CodeQL no CI.
 
 ## Bibliotecas externas utilizadas e justificativas
 
@@ -219,13 +275,16 @@ Somente dependências de produto/teste relevantes ao case (não lista transitiva
 
 | Biblioteca | Por quê |
 | --- | --- |
-| Spring Boot (Web, Validation, JDBC, Actuator) | HTTP + validação + SQL sem ORM; health/métricas para laboratório e Compose |
+| Spring Boot (Web + Jetty, Validation, JDBC, Actuator) | HTTP + validação + SQL sem ORM; Jetty 12 no lugar do Tomcat embed (CVE Mend — ver [doc](docs/security/dependency-vulnerabilities.md)); health/métricas |
 | Flyway (+ flyway-database-postgresql) | Migrações versionadas e reprodutíveis nos dois Postgres |
-| PostgreSQL JDBC | Persistência tipada (`NUMERIC`/`timestamptz`); sem floating point monetário |
+| PostgreSQL JDBC (`42.7.15`, override do BOM) | Persistência tipada (`NUMERIC`/`timestamptz`); floor pós-CVE do driver 42.7.14 |
 | Micrometer Prometheus | Contadores RED/USE scrapeáveis; fonte contábil continua sendo o banco + auditoria |
 | Spring OpenTelemetry | Traces OTLP correlacionados API↔Central no stack LGTM local |
 | JUnit 5 (via spring-boot-starter-test) | Testes de domínio, integração e contratos HTTP |
 | Testcontainers (JUnit + PostgreSQL) | Postgres real nos testes de integração (Flyway, reserva, lease) |
+| Jacoco | Gate de cobertura de linha ≥80% em `verify` / pre-push / CI |
+| PITest | Mutação no domínio (perfil `-Pmutation`; CI em `main` ou label `mutation`) |
+| Spotless | Formatação Java (pre-commit + CI) |
 | ArchUnit | Guarda limites hexagonais (domínio sem Spring/JPA/HTTP) |
 
 ### Frontend (`apps/web`)
@@ -245,7 +304,7 @@ Somente dependências de produto/teste relevantes ao case (não lista transitiva
 | Playwright | E2E do console contra stack Compose |
 | @axe-core/playwright | Smoke de acessibilidade (não certificação WCAG integral) |
 
-Stack de observabilidade local (Grafana/Tempo/Loki via `otel-lgtm`, Prometheus scrape) está no Compose; não são libs da aplicação.
+Stack de observabilidade local (Grafana/Tempo via `otel-lgtm`, Prometheus scrape; logs = stdout ECS) está no Compose; não são libs da aplicação.
 
 ## Harness de IA
 
@@ -255,8 +314,9 @@ O desafio pede uso auditável de IA. Skills em `.agents/skills/`; evidências em
 
 | Campo | Valor |
 | --- | --- |
-| SHA (tip) | `85427bb28951f6800cfd09c2f47d11c74b4eb884` |
-| CI no tip | Pendente Actions após push (docs alignment + fix e2e/contraste). Tip anterior `bef4234` [FAIL compose-smoke](https://github.com/mrdouglasmorais/Payroll-Portability-Platform---Case/actions/runs/45940063545). |
-| Última CI verde conhecida | `d0dcbbc4f54b315e1f59008f87b81d4781c2c5d6` — [SUCCESS 8/8](https://github.com/mrdouglasmorais/Payroll-Portability-Platform---Case/actions/runs/45740557504) |
+| SHA (tip `main`) | `1b423979d13187575e1bee1b25f04ffd60586088` |
+| CI no tip | [SUCCESS 8/8](https://github.com/mrdouglasmorais/Payroll-Portability-Platform---Case/actions/runs/45941296057) |
+| Tip branch PR | `1500441445ddb368de28dfde8b899a7e59da7cb2` (`feat/lab-complements-interview`) — [SUCCESS 8/8](https://github.com/mrdouglasmorais/Payroll-Portability-Platform---Case/actions/runs/46217713948) (`mutation` skipped no PR) |
+| Última CI verde conhecida | tip `main` acima; tip anterior com falha: `bef4234` [FAIL compose-smoke](https://github.com/mrdouglasmorais/Payroll-Portability-Platform---Case/actions/runs/45940063545) |
 
 Não declare CI verde para commits ainda não publicados **nem** para tip com Actions vermelho.

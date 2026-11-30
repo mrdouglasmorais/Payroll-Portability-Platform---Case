@@ -21,14 +21,25 @@ jobs:
         working-directory: apps/portability-api
     steps:
       - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
       - uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: "25"
           cache: maven
           cache-dependency-path: apps/portability-api/pom.xml
-      - name: Verify portability-api
+      - name: Spotless check
+        run: ./mvnw -B spotless:check
+      - name: Verify portability-api (tests + Jacoco ≥80%)
         run: ./mvnw -B verify
+      - name: Upload Jacoco report
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: jacoco-portability-api
+          path: apps/portability-api/target/site/jacoco
+          if-no-files-found: ignore
 
   backend-central-simulator:
     runs-on: ubuntu-latest
@@ -37,14 +48,58 @@ jobs:
         working-directory: apps/central-simulator
     steps:
       - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
       - uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: "25"
           cache: maven
           cache-dependency-path: apps/central-simulator/pom.xml
-      - name: Verify central-simulator
+      - name: Spotless check
+        run: ./mvnw -B spotless:check
+      - name: Verify central-simulator (tests + Jacoco ≥80%)
         run: ./mvnw -B verify
+      - name: Upload Jacoco report
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: jacoco-central-simulator
+          path: apps/central-simulator/target/site/jacoco
+          if-no-files-found: ignore
+
+  mutation-portability-domain:
+    runs-on: ubuntu-latest
+    # Mutation is expensive — run on main and when explicitly labeled, not every PR path.
+    if: github.ref == 'refs/heads/main' || contains(github.event.pull_request.labels.*.name, 'mutation')
+    defaults:
+      run:
+        working-directory: apps/portability-api
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: "25"
+          cache: maven
+          cache-dependency-path: apps/portability-api/pom.xml
+      - name: PITest domain mutation (unit drivers only)
+        run: ./mvnw -B -Pmutation clean test org.pitest:pitest-maven:mutationCoverage
+      - name: Upload PITest report
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: pitest-portability-api
+          path: apps/portability-api/target/pit-reports
+          if-no-files-found: ignore
+      - name: Summarize mutation score
+        if: always()
+        run: |
+          if [[ ! -f target/pit-reports/mutations.xml ]]; then
+            echo "No mutations.xml — see pit-reports artifact"
+            exit 0
+          fi
+          python3 -c "import xml.etree.ElementTree as ET; r=ET.parse('target/pit-reports/mutations.xml').getroot(); vals=[(m.get('status') or '').upper() for m in r.iter('mutation')]; k=vals.count('KILLED'); s=vals.count('SURVIVED'); n=vals.count('NO_COVERAGE'); t=len(vals); d=k+s; p=(k/d*100) if d else 0.0; print(f'Mutations total={t} killed={k} survived={s} no_coverage={n}'); print(f'Mutation score={p:.1f}% (threshold 55%)')"
 
   frontend:
     runs-on: ubuntu-latest
@@ -53,7 +108,7 @@ jobs:
         working-directory: apps/web
     steps:
       - uses: actions/checkout@v5
-      - uses: pnpm/action-setup@v4
+      - uses: pnpm/action-setup@v6
         with:
           version: 10.18.2
       - uses: actions/setup-node@v5
@@ -84,7 +139,7 @@ jobs:
     needs: [backend-portability-api, backend-central-simulator, frontend]
     steps:
       - uses: actions/checkout@v5
-      - uses: pnpm/action-setup@v4
+      - uses: pnpm/action-setup@v6
         with:
           version: 10.18.2
       - uses: actions/setup-node@v5

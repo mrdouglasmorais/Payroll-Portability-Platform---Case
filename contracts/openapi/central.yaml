@@ -6,6 +6,9 @@ info:
     Central simulator contract. Requests/responses are HMAC-signed.
     Idempotency fingerprint is sha256(raw HTTP body UTF-8): retries must be byte-identical.
     See docs/architecture/idempotency-and-integrity.md.
+    Contract semver is `info.version`. Runtime Maven version is
+    `components.application.details.version` on `GET /actuator/health`
+    and `version` on `GET /status`. HTTP paths are unversioned.
   license:
     name: Proprietary
     identifier: LicenseRef-Proprietary

@@ -1,0 +1,29 @@
+$kind: http-request
+url: "{{platformBaseUrl}}/api/v1/autorizacoes"
+method: POST
+headers:
+  Content-Type: application/json
+  X-Correlation-Id: "{{correlationId}}"
+body:
+  type: text
+  content: |-
+    {
+      "beneficiarioId": "{{beneficiarioId}}",
+      "convenioId": "{{convenioId}}"
+    }
+scripts:
+  - type: beforeRequest
+    code: |-
+      if (!pm.environment.get('correlationId')) {
+        pm.environment.set('correlationId', 'corr-' + Date.now());
+      }
+    language: text/javascript
+  - type: afterResponse
+    code: |-
+      pm.test('201 Created', () => pm.response.to.have.status(201));
+      const body = pm.response.json();
+      pm.test('autorizacaoId presente', () => pm.expect(body.autorizacaoId).to.be.a('string').and.not.empty);
+      pm.environment.set('autorizacaoId', body.autorizacaoId);
+      console.log(pm.environment.get('personaNome'), '→', body.autorizacaoId);
+    language: text/javascript
+order: 1000

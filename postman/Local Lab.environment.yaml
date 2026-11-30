@@ -1,0 +1,52 @@
+name: Local Lab
+values:
+  - key: platformBaseUrl
+    value: 'http://localhost:8080'
+  - key: centralBaseUrl
+    value: 'http://localhost:8081'
+  - key: hmacSecret
+    value: local-test-hmac-secret
+  - key: hmacKeyId
+    value: local-test-key
+  - key: convenioId
+    value: conv-1
+  - key: credorCessionario
+    value: Banco Demonstração S.A.
+  - key: banco
+    value: '001'
+  - key: agencia
+    value: '1234'
+  - key: conta
+    value: 99999-0
+  - key: beneficiarioId
+    value: ben-luke
+  - key: personaNome
+    value: Luke Skywalker
+  - key: personaEmail
+    value: luke@rebels.lab
+  - key: parcelaId
+    value: parcela-luke-1
+  - key: autorizacaoId
+    value: ''
+  - key: operationId
+    value: ''
+  - key: idempotencyKey
+    value: ''
+  - key: correlationId
+    value: ''
+  - key: benLuke
+    value: ben-luke
+  - key: benHan
+    value: ben-han
+  - key: benLeia
+    value: ben-leia
+  - key: benRey
+    value: ben-rey
+  - key: benLukeReject
+    value: ben-luke-reject
+  - key: benLeia503
+    value: ben-leia-503
+  - key: benHanTimeout
+    value: ben-han-timeout
+  - key: benUi
+    value: ben-ui

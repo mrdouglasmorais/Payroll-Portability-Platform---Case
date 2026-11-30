@@ -9,7 +9,7 @@ Status: **DONE** for functional gates on tip `85427bb` (AI-024 docs alignment + 
 - [x] Receiving account changes only on confirmation; rejection preserves original.  
   Evidence: worker confirm/reject asserts; Central effective account on confirm only
 - [x] Same key same identity, mismatch 409, concurrent duplicate and competing installments tested on PostgreSQL.  
-  Evidence: CreatePortabilityServiceTest concurrent suites; Scenario D same-key + 409
+  Evidence: CreatePortabilityServiceIT concurrent suites; Scenario D same-key + 409
 - [x] Acceptance followed by timeout recovers original protocol after retry/restart.  
   Evidence: `TIMEOUT_RECOVERY_E2E_PASS` (lost local protocol + idempotent restore)
 - [x] Hard process interrupt after local protocol persist recovers without duplicate ops.  

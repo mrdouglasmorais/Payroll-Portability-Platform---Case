@@ -6,21 +6,27 @@ Author lab notes: Douglas Morais. Stack: ECS JSON logs (stdout) + OpenTelemetry 
 
 | Surface | URL | Notes |
 |---|---|---|
-| Grafana (LGTM) | http://127.0.0.1:3000 | Traces (Tempo), logs (Loki), metrics |
+| Grafana (LGTM) | http://127.0.0.1:3000 | Traces (Tempo) + métricas; **sem Loki operacional** |
 | OTLP HTTP | `otel-lgtm:4318` / host `127.0.0.1:4318` | Set `OTEL_EXPORTER_OTLP_ENDPOINT` |
 | Prometheus scrape UI | http://127.0.0.1:9090 | Optional; scrapes `/actuator/prometheus` |
 | Health | `/actuator/health` | Compose + CI |
 | Prometheus endpoint | `/actuator/prometheus` | Always on; CI-safe without LGTM |
+| Logs | `docker compose logs` | ECS JSON no **stdout** (ADR-014 — sem OTLP logs) |
 
 ## Finding gaps (logs · traces · throughput)
 
-1. **Throughput / error rate** — Grafana Explore → Prometheus/Mimir or http://127.0.0.1:9090:  
+1. **Throughput / error rate** — dashboard Traceability seção 2 (inclui **5xx ratio %**, 4xx, Central fail/claimed) ou Prometheus:  
    `sum(rate(http_server_requests_seconds_count{application="portability-api",uri!~".*/actuator.*"}[1m]))`  
    `sum(rate(portability_operations_total[1m])) by (outcome)`  
    `portability_jobs_backlog{state="open"}`
-2. **Trace of a failed then recovered portability** — Grafana → Explore → Tempo: search by service `portability-api`, span `portability.job` or HTTP to Central. One trace should show SUBMIT retries then POLL success.
-3. **Logs for that trace** — copy `traceId` from the span → Explore → Loki/logs: filter `{service_name="portability-api"}` and `trace.id` / `traceId`. Or grep container logs for `"event":"central.call.failed"`.
-4. **Business correlation** — header/MDC `correlationId` / field `correlationId` (also in `operation_events`).
+2. **Trace of a failed then recovered portability** — Grafana → Explore → Tempo: `portability.job` (span attrs `correlation.id`, `operation.id`). One trace should show SUBMIT retries then POLL success.
+3. **Logs by correlationId** — **não use Loki** neste lab (painel removido; ingestão vazia). No host:
+   ```bash
+   CID='<correlationId>'
+   docker compose logs --no-color portability-api 2>&1 | rg -F "$CID"
+   ```
+   Alternativa: `traceId` copiado do Tempo.
+4. **Business correlation** — header/MDC `X-Correlation-Id` / `correlationId` (também em `operation_events` e span `correlation.id` no worker).
 
 ## Event catalog (stdout JSON)
 
@@ -66,8 +72,8 @@ Operational counters ≠ accounting. Truth = PostgreSQL + `operation_events`.
 ```bash
 docker compose up --build -d
 # Grafana LGTM: http://127.0.0.1:3000  (admin / GRAFANA_ADMIN_PASSWORD)
-# Find a trace: Explore → Tempo → search portability-api → open span → Logs for traceId
-# Tip: filter Tempo by service.name=portability-api and look for job.type / HTTP to Central.
+# Trace: Explore → Tempo → portability.job → span.correlation.id
+# Logs: docker compose logs portability-api | rg -F '<correlationId>'
 ```
 
 IDE text logs: `SPRING_PROFILES_ACTIVE=local`. Without `OTEL_EXPORTER_OTLP_ENDPOINT`, export is off (tests/CI).
@@ -78,10 +84,12 @@ Lab note: `otel-lgtm` may need ~30–90s on first boot (Pyroscope readiness). Co
 
 Provisionados em Compose (`otel-lgtm` mounts):
 
-1. **Portability — Traceability** (home) — ordem fixa: roteiro → saúde → throughput/erros → outcomes → worker → latência → Tempo → logs → USE.
-2. **Portability — Ops** — snapshot compacto.
+1. **Portability — Traceability** (home) — saúde → throughput/**error rates** → outcomes → worker → latência → Tempo → **stdout/`correlationId`** (sem Loki) → USE. Variável de template `correlationId`.
+2. **Portability — Ops** — snapshot + error rates compactos.
 
 Métricas no Prometheus do LGTM usam sufixo `_milliseconds` (OTLP). Scrape host `:9090` usa `_seconds` (actuator).
+
+**Por que não Loki:** ADR-014 decide stdout ECS sem OTLP log exporter. O datasource Loki do `otel-lgtm` existe na imagem, mas **não há ingestão** das apps — painéis Loki foram removidos para não fingir cobertura.
 
 ## Seed inventory (Central)
 

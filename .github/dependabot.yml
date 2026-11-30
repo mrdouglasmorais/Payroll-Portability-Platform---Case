@@ -1,0 +1,122 @@
+# Dependabot — version updates + security update grouping.
+# Security alerts / auto security PRs are enabled on the GitHub repo settings
+# (vulnerability-alerts + automated-security-fixes).
+# Docs: docs/security/dependency-vulnerabilities.md
+version: 2
+
+updates:
+  # Backend — Spring Boot apps (not the root lab facade pom)
+  - package-ecosystem: maven
+    directories:
+      - /apps/portability-api
+      - /apps/central-simulator
+    schedule:
+      interval: weekly
+      day: monday
+      time: "09:00"
+      timezone: America/Sao_Paulo
+    open-pull-requests-limit: 5
+    labels:
+      - dependencies
+      - maven
+    commit-message:
+      prefix: chore(deps)
+      include: scope
+    groups:
+      # One PR per ecosystem when GitHub opens security fixes
+      maven-security:
+        applies-to: security-updates
+        patterns:
+          - "*"
+      spring-boot:
+        applies-to: version-updates
+        patterns:
+          - "org.springframework*"
+          - "org.springframework.boot*"
+      maven-patch-minor:
+        applies-to: version-updates
+        update-types:
+          - patch
+          - minor
+        exclude-patterns:
+          - "org.springframework*"
+          - "org.springframework.boot*"
+
+  # Frontend console (pnpm → ecosystem npm)
+  - package-ecosystem: npm
+    directory: /apps/web
+    schedule:
+      interval: weekly
+      day: monday
+      time: "09:00"
+      timezone: America/Sao_Paulo
+    open-pull-requests-limit: 5
+    labels:
+      - dependencies
+      - npm
+    commit-message:
+      prefix: chore(deps)
+      include: scope
+    groups:
+      npm-web-security:
+        applies-to: security-updates
+        patterns:
+          - "*"
+      npm-web-patch-minor:
+        applies-to: version-updates
+        update-types:
+          - patch
+          - minor
+
+  # Playwright E2E
+  - package-ecosystem: npm
+    directory: /tests/e2e
+    schedule:
+      interval: weekly
+      day: monday
+      time: "09:00"
+      timezone: America/Sao_Paulo
+    open-pull-requests-limit: 3
+    labels:
+      - dependencies
+      - npm
+      - e2e
+    commit-message:
+      prefix: chore(deps)
+      include: scope
+    groups:
+      npm-e2e-security:
+        applies-to: security-updates
+        patterns:
+          - "*"
+      npm-e2e-patch-minor:
+        applies-to: version-updates
+        update-types:
+          - patch
+          - minor
+
+  # Actions used by CI (CodeQL, Trivy, setup-*, etc.)
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+      time: "09:00"
+      timezone: America/Sao_Paulo
+    open-pull-requests-limit: 3
+    labels:
+      - dependencies
+      - github-actions
+    commit-message:
+      prefix: chore(deps)
+      include: scope
+    groups:
+      actions-security:
+        applies-to: security-updates
+        patterns:
+          - "*"
+      actions-minor:
+        applies-to: version-updates
+        update-types:
+          - patch
+          - minor
