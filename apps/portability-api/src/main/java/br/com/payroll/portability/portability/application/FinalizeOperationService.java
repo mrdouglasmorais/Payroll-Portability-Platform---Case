@@ -11,6 +11,7 @@ import br.com.payroll.portability.shared.observability.PortabilityTelemetry;
 import br.com.payroll.portability.shared.observability.SensitiveData;
 import java.time.Clock;
 import java.time.Instant;
+import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
@@ -27,6 +28,7 @@ public class FinalizeOperationService {
     private final PortabilityOperationRepository operationRepository;
     private final InstallmentRepository installmentRepository;
     private final ProcessingJobRepository jobRepository;
+    private final PortabilityProperties portabilityProperties;
     private final Clock clock;
     private final PortabilityTelemetry telemetry;
 
@@ -34,11 +36,13 @@ public class FinalizeOperationService {
             PortabilityOperationRepository operationRepository,
             InstallmentRepository installmentRepository,
             ProcessingJobRepository jobRepository,
+            PortabilityProperties portabilityProperties,
             Clock clock,
             PortabilityTelemetry telemetry) {
         this.operationRepository = operationRepository;
         this.installmentRepository = installmentRepository;
         this.jobRepository = jobRepository;
+        this.portabilityProperties = portabilityProperties;
         this.clock = clock;
         this.telemetry = telemetry;
     }
@@ -70,6 +74,11 @@ public class FinalizeOperationService {
                     == 1;
         }
         Instant now = clock.instant();
+        String cutoffViolation = cutoffViolation(operation);
+        if (cutoffViolation != null) {
+            return rejectWithFenceLocked(
+                    operation, cutoffViolation, jobId, fenceToken, workerId, now);
+        }
         operation.confirm(now);
         for (String externalId : operation.externalInstallmentIds()) {
             InstallmentSnapshot installment =
@@ -112,7 +121,17 @@ public class FinalizeOperationService {
             return jobRepository.markSucceededIfOwned(jobId, fenceToken, workerId, clock.instant())
                     == 1;
         }
-        Instant now = clock.instant();
+        return rejectWithFenceLocked(
+                operation, reason, jobId, fenceToken, workerId, clock.instant());
+    }
+
+    private boolean rejectWithFenceLocked(
+            PortabilityOperation operation,
+            String reason,
+            UUID jobId,
+            long fenceToken,
+            String workerId,
+            Instant now) {
         List<ReceivingAccount> originalAccounts = new ArrayList<>();
         for (String externalId : operation.externalInstallmentIds()) {
             InstallmentSnapshot installment =
@@ -127,7 +146,7 @@ public class FinalizeOperationService {
                     installmentRepository.findByExternalId(externalId).orElseThrow();
             installment.release();
             installmentRepository.save(installment);
-            operationRepository.releaseReservation(operationId, externalId, now);
+            operationRepository.releaseReservation(operation.id(), externalId, now);
             InstallmentSnapshot after =
                     installmentRepository.findByExternalId(externalId).orElseThrow();
             ReceivingAccount original = originalAccounts.get(idx++);
@@ -152,6 +171,23 @@ public class FinalizeOperationService {
                 .addKeyValue(LogFields.REJECTION_REASON, reason)
                 .log("Portability rejected");
         return true;
+    }
+
+    private String cutoffViolation(PortabilityOperation operation) {
+        int cutoffDays = Math.max(0, portabilityProperties.getCutoffDaysBeforeDiscount());
+        LocalDate today = LocalDate.ofInstant(clock.instant(), clock.getZone());
+        LocalDate minExclusive = today.plusDays(cutoffDays - 1L);
+        for (String externalId : operation.externalInstallmentIds()) {
+            InstallmentSnapshot installment =
+                    installmentRepository.findByExternalId(externalId).orElseThrow();
+            if (!installment.discountDate().isAfter(minExclusive)) {
+                return "Data de corte D-"
+                        + cutoffDays
+                        + " ultrapassada na confirmação: "
+                        + externalId;
+            }
+        }
+        return null;
     }
 
     /**

@@ -67,6 +67,6 @@ class HmacCanonicalTest {
     @Test
     void utf8NullIsEmptyAndShaIsStable() {
         assertEquals(0, HmacCanonical.utf8(null).length);
-        assertEquals(HmacCanonical.sha256Hex(new byte[0]), HmacCanonical.sha256Hex(null));
+        assertEquals(Hashing.sha256Hex(new byte[0]), Hashing.sha256Hex(null));
     }
 }

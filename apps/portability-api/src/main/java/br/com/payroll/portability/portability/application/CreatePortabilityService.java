@@ -75,6 +75,7 @@ public class CreatePortabilityService {
     private final ConsentRepository consentRepository;
     private final InstallmentRepository installmentRepository;
     private final PortabilityOperationRepository operationRepository;
+    private final PortabilityProperties portabilityProperties;
     private final Clock clock;
     private final PortabilityTelemetry telemetry;
 
@@ -82,11 +83,13 @@ public class CreatePortabilityService {
             ConsentRepository consentRepository,
             InstallmentRepository installmentRepository,
             PortabilityOperationRepository operationRepository,
+            PortabilityProperties portabilityProperties,
             Clock clock,
             PortabilityTelemetry telemetry) {
         this.consentRepository = consentRepository;
         this.installmentRepository = installmentRepository;
         this.operationRepository = operationRepository;
+        this.portabilityProperties = portabilityProperties;
         this.clock = clock;
         this.telemetry = telemetry;
     }
@@ -132,6 +135,10 @@ public class CreatePortabilityService {
             }
 
             LocalDate today = LocalDate.ofInstant(clock.instant(), clock.getZone());
+            int cutoffDays = Math.max(0, portabilityProperties.getCutoffDaysBeforeDiscount());
+            // Eligible iff discountDate > today + (cutoffDays - 1). D-0 allows same day; D-1
+            // requires future.
+            LocalDate minExclusive = today.plusDays(cutoffDays - 1L);
             for (InstallmentSnapshot installment : installments) {
                 if (!installment.beneficiaryId().equals(command.beneficiaryId())) {
                     throw new DomainException("Parcela não pertence ao beneficiário");
@@ -140,9 +147,16 @@ public class CreatePortabilityService {
                     throw unavailableInstallment(
                             installment.externalInstallmentId(), installment.status());
                 }
-                if (installment.discountDate().isBefore(today)) {
+                if (installment.amount().amount().signum() == 0) {
                     throw new DomainException(
-                            "Data de desconto da parcela não é elegível: "
+                            "Parcela com valor zero não é elegível: "
+                                    + installment.externalInstallmentId());
+                }
+                if (!installment.discountDate().isAfter(minExclusive)) {
+                    throw new DomainException(
+                            "Data de desconto da parcela não é elegível (corte D-"
+                                    + cutoffDays
+                                    + "): "
                                     + installment.externalInstallmentId());
                 }
                 if (consentRepository

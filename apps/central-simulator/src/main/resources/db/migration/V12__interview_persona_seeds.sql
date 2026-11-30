@@ -3,7 +3,7 @@
 -- Central only keys by beneficiary_id.
 -- UUID range 16xx (do NOT reuse 15xx — reserved by V6 recovery parcels 1501/1502).
 -- Do not rewrite V2–V11. Fresh lab or wipe+migrate applies these OPEN parcels.
--- If an old volume still has ben-douglas/ben-larissa/… rows: ./mvnw -Plab-wipe && compose up.
+-- If an old volume still has pre-Star-Wars persona rows: ./mvnw -Plab-wipe && compose up.
 
 INSERT INTO agenda_installments (
     id, external_installment_id, beneficiary_id, agreement_id, amount, discount_date, status

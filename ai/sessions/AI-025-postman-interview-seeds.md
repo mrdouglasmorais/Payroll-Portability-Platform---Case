@@ -6,11 +6,11 @@
 
 ## Prompt (redacted)
 
-Analisar o projeto; criar diretório Postman para preparação de exame; expandir seeds com personas reais da entrevista (Douglas, Thalisson, Larissa, Juliana).
+Analisar o projeto; criar diretório Postman para preparação de exame; expandir seeds com personas sintéticas de lab (aliases Star Wars; IDs ben-luke/…).
 
 ## Constraints
 
-- IDs de beneficiário permanecem sintéticos (`ben-douglas` …).
+- IDs de beneficiário permanecem sintéticos (`ben-luke` …).
 - E-mails/nomes só como rótulos de lab (docs/Postman); Central não tem coluna de e-mail.
 - Não reabrir parcelas `PORTED`; V12 = INSERT ON CONFLICT DO NOTHING.
 - Não inventar resultados de teste.
@@ -25,7 +25,7 @@ Analisar o projeto; criar diretório Postman para preparação de exame; expandi
 ## Suggestions rejected and why
 
 - Coluna `email` / `display_name` na Central: fora do contrato; platform já usa `external_ref` como display no authorize.
-- Trocar default da UI de `ben-ui` → `ben-douglas`: quebraria Playwright; personas ficam no Postman.
+- Trocar default da UI de `ben-ui` → `ben-luke`: quebraria Playwright; personas ficam no Postman.
 
 ## Commands and actual outputs
 

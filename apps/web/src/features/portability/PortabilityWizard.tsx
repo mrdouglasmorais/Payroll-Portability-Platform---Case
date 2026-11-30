@@ -96,9 +96,8 @@ export function PortabilityWizard() {
 
         {flow.workflow.step === 'destino' ? (
           <DestinationStep
-            creditor={flow.creditor}
+            platformCreditor={flow.creditor}
             account={flow.account}
-            onCreditorChange={flow.setCreditor}
             onAccountChange={flow.setAccount}
             onApplyDemo={flow.applyDemoDestination}
             onBack={flow.goBack}

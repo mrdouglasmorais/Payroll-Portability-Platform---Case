@@ -148,7 +148,11 @@ public class CentralPortabilityWorker {
                         log, LogEvents.JOB_FENCE_STALE, "Stale fence; skipping financial mutation");
                 outcome = "stale_fence";
             } catch (CentralException ex) {
-                if (ex.isPermanentFailure()) {
+                if (ex.isBusinessRejection()) {
+                    telemetry.centralPermanentFailure();
+                    rejectBusiness(job, sanitizeError(ex.getMessage()));
+                    outcome = "business_rejection";
+                } else if (ex.isPermanentFailure()) {
                     telemetry.centralPermanentFailure();
                     failPermanent(
                             job,
@@ -383,6 +387,17 @@ public class CentralPortabilityWorker {
                 .addKeyValue(LogFields.EVENT, LogEvents.JOB_EXHAUSTED)
                 .addKeyValue(LogFields.ERROR_CODE, code.name())
                 .log("Job permanently exhausted; requires review");
+    }
+
+    /** 403/409 de negócio na Central → REJEITADA + libera reserva (≠ EXHAUSTED). */
+    private void rejectBusiness(ProcessingJob job, String reason) {
+        String sanitized = reason == null || reason.isBlank() ? "Rejeitada pela Central" : reason;
+        finalizeOperationService.rejectWithFence(
+                job.operationId(), sanitized, job.id(), job.fenceToken(), owner(job));
+        log.atInfo()
+                .addKeyValue(LogFields.EVENT, LogEvents.PORTABILITY_REJECTED)
+                .addKeyValue(LogFields.REJECTION_REASON, sanitized)
+                .log("Central synchronous business rejection");
     }
 
     private static void putJobMdc(ProcessingJob job) {

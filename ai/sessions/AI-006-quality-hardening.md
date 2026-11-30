@@ -3,6 +3,7 @@
 - Task / spec / ADR: acceptance gates, SPEC-008/009, ADR-013, Miro frames 09/13/18
 - Tool and model: Cursor agent (Composer)
 - Skills loaded: end-to-end-testing, performance-engineering, test-engineering, documentation, ai-governance
+- Actual prompt (redacted): prompt original não preservado; objetivo e restrições abaixo foram os usados
 - Constraints: do not invent PASS; record actual commands; k6 thresholds are lab smoke gates only
 
 ## Changes
@@ -36,6 +37,6 @@ $ cd tests/e2e && WEB_BASE=http://localhost:5173 pnpm test
 ```
 
 - Validation: PASS (with documented gap on timeout-restart E2E)
-- Human review / decision: pending
-- Commit reference: pending (user-executed)
+- Human review / decision: closed — revisado no backlog; referência `c15760b720bc4a7aa424cdc2920e4111742d490c`
+- Commit reference: `c15760b720bc4a7aa424cdc2920e4111742d490c`
 - Remaining risks: timeout/lost-response restart path not Compose-automated; k6 not a production SLO; Playwright depends on dedicated `ben-ui` seeds

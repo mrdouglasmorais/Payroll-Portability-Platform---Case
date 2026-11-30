@@ -58,6 +58,6 @@ $ curl -sS http://localhost:5173/api/v1/status
   - 10_076 HTTP reqs, `http_req_failed=0%`, checks `100%`
   - p95: api_health 12.17ms, api_status 6.19ms, central_health 10.54ms, web 3.61ms
 - Backend `./mvnw verify` on host: NOT_RUN (host Java is 21; images use Temurin 25)
-- Human review / decision: pending
-- Commit reference: pending (user-executed commits)
+- Human review / decision: closed — revisado no backlog; referência `c15760b720bc4a7aa424cdc2920e4111742d490c`
+- Commit reference: `c15760b720bc4a7aa424cdc2920e4111742d490c`
 - Remaining risks: OpenAPI contracts still proposed; domain logic not implemented; ADRs remain Proposed until technical review; Gitleaks Action may require org settings on private repos

@@ -7,9 +7,8 @@ import {
 } from '../validation'
 
 type Props = {
-  creditor: string
+  platformCreditor: string
   account: ReceivingAccount
-  onCreditorChange: (value: string) => void
   onAccountChange: (account: ReceivingAccount) => void
   onApplyDemo: () => void
   onBack: () => void
@@ -17,9 +16,8 @@ type Props = {
 }
 
 export function DestinationStep({
-  creditor,
+  platformCreditor,
   account,
-  onCreditorChange,
   onAccountChange,
   onApplyDemo,
   onBack,
@@ -32,7 +30,7 @@ export function DestinationStep({
       className="card step-enter"
       onSubmit={(event) => {
         event.preventDefault()
-        const next = validateDestination(creditor, account)
+        const next = validateDestination(account)
         setErrors(next)
         if (hasDestinationErrors(next)) {
           return
@@ -48,7 +46,8 @@ export function DestinationStep({
           <h3 className="card__title">Conta de recebimento</h3>
         </div>
         <p className="card__desc">
-          Informe o credor cessionário e a conta que receberá os valores após a confirmação.
+          Informe a conta que receberá os valores após a confirmação. O credor
+          cessionário é fixo da plataforma.
         </p>
 
         <div className="actions" style={{ marginTop: 0, marginBottom: 16 }}>
@@ -58,15 +57,8 @@ export function DestinationStep({
         </div>
 
         <div className="field">
-          <label htmlFor="credor">Credor cessionário</label>
-          <input
-            id="credor"
-            value={creditor}
-            onChange={(e) => onCreditorChange(e.target.value)}
-            autoComplete="off"
-            aria-invalid={errors.creditor ? true : undefined}
-          />
-          {errors.creditor ? <p className="field__error">{errors.creditor}</p> : null}
+          <label htmlFor="credor">Credor cessionário (plataforma)</label>
+          <input id="credor" value={platformCreditor} readOnly disabled autoComplete="off" />
         </div>
 
         <div className="field-grid field-grid--3">
@@ -89,6 +81,7 @@ export function DestinationStep({
               value={account.agencia}
               onChange={(e) => onAccountChange({ ...account, agencia: e.target.value })}
               autoComplete="off"
+              inputMode="numeric"
               aria-invalid={errors.agencia ? true : undefined}
             />
             {errors.agencia ? <p className="field__error">{errors.agencia}</p> : null}

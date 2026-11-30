@@ -11,6 +11,7 @@ const INSTALLMENT_STATUS: Record<string, string> = {
   RESERVED: 'Reservada',
   PORTED: 'Portada',
   CLOSED: 'Encerrada',
+  UNAVAILABLE: 'Indisponível',
 }
 
 const EVENT_TYPE: Record<string, string> = {

@@ -13,6 +13,7 @@ import br.com.payroll.portability.portability.application.CreatePortabilityServi
 import br.com.payroll.portability.portability.application.OperationPage;
 import br.com.payroll.portability.portability.application.OperationSummary;
 import br.com.payroll.portability.portability.application.PortabilityOperationRepository;
+import br.com.payroll.portability.portability.application.PortabilityProperties;
 import br.com.payroll.portability.portability.application.ProcessingJob;
 import br.com.payroll.portability.portability.application.ProcessingJobRepository;
 import br.com.payroll.portability.portability.application.RequestHash;
@@ -51,16 +52,19 @@ public class PortabilityController {
     private final PortabilityOperationRepository operationRepository;
     private final ProcessingJobRepository jobRepository;
     private final BeneficiaryRepository beneficiaryRepository;
+    private final PortabilityProperties portabilityProperties;
 
     public PortabilityController(
             CreatePortabilityService createService,
             PortabilityOperationRepository operationRepository,
             ProcessingJobRepository jobRepository,
-            BeneficiaryRepository beneficiaryRepository) {
+            BeneficiaryRepository beneficiaryRepository,
+            PortabilityProperties portabilityProperties) {
         this.createService = createService;
         this.operationRepository = operationRepository;
         this.jobRepository = jobRepository;
         this.beneficiaryRepository = beneficiaryRepository;
+        this.portabilityProperties = portabilityProperties;
     }
 
     @GetMapping("/api/v1/operacoes-portabilidade")
@@ -106,13 +110,26 @@ public class PortabilityController {
                         body.contaRecebimento().agencia(),
                         body.contaRecebimento().conta());
 
+        String configuredCreditor = portabilityProperties.getAssigneeCreditor();
+        if (configuredCreditor == null || configuredCreditor.isBlank()) {
+            throw new IllegalStateException("app.portability.assignee-creditor não configurado");
+        }
+        if (body.credorCessionario() != null && !body.credorCessionario().isBlank()) {
+            if (!configuredCreditor.equals(body.credorCessionario().trim())) {
+                throw new ResponseStatusException(
+                        HttpStatus.UNPROCESSABLE_ENTITY,
+                        "credorCessionario diverge do credor configurado na plataforma");
+            }
+        }
+        String assigneeCreditor = configuredCreditor;
+
         String corr =
                 correlationId == null || correlationId.isBlank()
                         ? UUID.randomUUID().toString()
                         : correlationId;
         String hash =
                 RequestHash.forPortability(
-                        body.beneficiarioId(), parcelaSet, body.credorCessionario(), account);
+                        body.beneficiarioId(), parcelaSet, assigneeCreditor, account);
 
         // SEQ_03_POST_IDEMPOTENCY — Console → API: POST com chave de idempotência.
         // SQS_04_HTTP_202_AFTER_COMMIT — create já commitou reserva+outbox; 202 na hora.
@@ -122,7 +139,7 @@ public class PortabilityController {
                         new PortabilityCommand(
                                 beneficiaryId,
                                 parcelaSet,
-                                body.credorCessionario(),
+                                assigneeCreditor,
                                 account,
                                 idempotencyKey,
                                 corr,

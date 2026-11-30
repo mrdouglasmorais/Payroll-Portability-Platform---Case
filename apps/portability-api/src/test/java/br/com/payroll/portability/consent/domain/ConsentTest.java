@@ -47,4 +47,14 @@ class ConsentTest {
         Consent pending = Consent.request(beneficiaryId, "conv-2", now);
         assertThrows(DomainException.class, () -> pending.accept(" ", now));
     }
+
+    @Test
+    void revokeAcceptedConsent() {
+        Consent consent = Consent.request(beneficiaryId, "conv-1", now);
+        consent.accept("auth-1", now);
+        consent.revoke(now.plusSeconds(5));
+        assertEquals(ConsentStatus.REVOKED, consent.status());
+        assertFalse(consent.allowsAgendaAccess());
+        assertThrows(DomainException.class, () -> consent.revoke(now.plusSeconds(6)));
+    }
 }

@@ -91,7 +91,7 @@ class CentralPortabilityWorkerIT {
         FakeCentral.INSTANCE.reset();
         jdbc.update("DELETE FROM idempotency_keys");
         jdbc.update("DELETE FROM processing_jobs");
-        jdbc.update("DELETE FROM operation_events");
+        jdbc.update("TRUNCATE TABLE operation_events");
         jdbc.update("DELETE FROM installment_reservations");
         jdbc.update("DELETE FROM operation_installments");
         jdbc.update("DELETE FROM portability_operations");
@@ -319,6 +319,77 @@ class CentralPortabilityWorkerIT {
                 TechnicalJobStatus.PENDING.name().equals(jobStatus)
                         || TechnicalJobStatus.FAILED.name().equals(jobStatus)
                         || TechnicalJobStatus.EXHAUSTED.name().equals(jobStatus));
+        assertEquals(
+                InstallmentStatus.RESERVED,
+                installmentRepository.findByExternalId("parcela-w1").orElseThrow().status());
+    }
+
+    @Test
+    void syncConflict409RejectsBusinessAndReleasesReservation() {
+        FakeCentral.INSTANCE.mode = FakeCentral.Mode.CONFLICT_409;
+        UUID operationId = createOp("idem-409");
+
+        ProcessingJob submit =
+                jobRepository
+                        .claimNext("test", clock.instant(), clock.instant().plusSeconds(30))
+                        .orElseThrow();
+        worker.processClaimed(submit);
+
+        assertEquals(
+                BusinessStatus.REJEITADA,
+                operationRepository.findById(operationId).orElseThrow().businessStatus());
+        assertEquals(
+                InstallmentStatus.OPEN,
+                installmentRepository.findByExternalId("parcela-w1").orElseThrow().status());
+        Integer released =
+                jdbc.queryForObject(
+                        "SELECT COUNT(*) FROM installment_reservations WHERE status = 'RELEASED'",
+                        Integer.class);
+        assertEquals(1, released);
+    }
+
+    @Test
+    void syncForbidden403RejectsBusiness() {
+        FakeCentral.INSTANCE.mode = FakeCentral.Mode.FORBIDDEN_403;
+        UUID operationId = createOp("idem-403");
+
+        ProcessingJob submit =
+                jobRepository
+                        .claimNext("test", clock.instant(), clock.instant().plusSeconds(30))
+                        .orElseThrow();
+        worker.processClaimed(submit);
+
+        assertEquals(
+                BusinessStatus.REJEITADA,
+                operationRepository.findById(operationId).orElseThrow().businessStatus());
+        assertEquals(
+                InstallmentStatus.OPEN,
+                installmentRepository.findByExternalId("parcela-w1").orElseThrow().status());
+    }
+
+    @Test
+    void syncBadRequest400RequiresReviewWithoutRejecting() {
+        FakeCentral.INSTANCE.mode = FakeCentral.Mode.BAD_REQUEST_400;
+        UUID operationId = createOp("idem-400");
+
+        ProcessingJob submit =
+                jobRepository
+                        .claimNext("test", clock.instant(), clock.instant().plusSeconds(30))
+                        .orElseThrow();
+        worker.processClaimed(submit);
+
+        assertEquals(
+                BusinessStatus.PENDENTE,
+                operationRepository.findById(operationId).orElseThrow().businessStatus());
+        String jobStatus =
+                jdbc.queryForObject(
+                        "SELECT technical_status FROM processing_jobs WHERE operation_id = ?",
+                        String.class,
+                        operationId);
+        assertEquals(TechnicalJobStatus.EXHAUSTED.name(), jobStatus);
+        assertEquals(
+                InstallmentStatus.RESERVED,
+                installmentRepository.findByExternalId("parcela-w1").orElseThrow().status());
     }
 
     @Test
@@ -423,7 +494,10 @@ class CentralPortabilityWorkerIT {
             CONFIRM,
             REJECT,
             UNAVAILABLE,
-            LOST_FIRST_RESPONSE
+            LOST_FIRST_RESPONSE,
+            CONFLICT_409,
+            FORBIDDEN_403,
+            BAD_REQUEST_400
         }
 
         Mode mode = Mode.CONFIRM;
@@ -464,6 +538,15 @@ class CentralPortabilityWorkerIT {
             mdcJobId.set(MDC.get("jobId"));
             if (mode == Mode.UNAVAILABLE) {
                 throw new CentralException("simulated 503", true, 503);
+            }
+            if (mode == Mode.CONFLICT_409) {
+                throw new CentralException("Installment not open", false, 409);
+            }
+            if (mode == Mode.FORBIDDEN_403) {
+                throw new CentralException("Unauthorized agreement", false, 403);
+            }
+            if (mode == Mode.BAD_REQUEST_400) {
+                throw new CentralException("Malformed payload", false, 400);
             }
             submits.incrementAndGet();
             String existing = byIdempotency.get(idempotencyKey);

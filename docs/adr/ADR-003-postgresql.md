@@ -6,10 +6,10 @@ Status: Accepted
 Technical challenge requires a maintainable, auditable simulated financial workflow.
 
 ## Decision
-Separate logical databases for API and Central.
+Separate logical databases for API and Central. Access via **Spring JDBC** (explicit SQL, `NUMERIC`/`timestamptz`) — not JPA/Hibernate — so financial invariants stay visible in repositories and migrations.
 
 ## Alternative
-In-memory or shared database.
+In-memory or shared database; JPA/ORM for persistence.
 
 ## Consequences
 Durability and realistic isolation; local DB setup.

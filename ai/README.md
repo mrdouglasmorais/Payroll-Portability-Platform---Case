@@ -2,7 +2,7 @@
 
 Catálogo de skills: `.agents/skills/` (33). Instruções do projeto: `AGENTS.md`. Skills são procedimentos, não agentes autônomos.
 
-Use `sessions/TEMPLATE.md` para evidência. Sessões em `sessions/` (`AI-000` … `AI-025`).
+Use `sessions/TEMPLATE.md` para evidência. Sessões em `sessions/` (`AI-000` …).
 
 ## Defesa no code review (exemplos concretos)
 
@@ -15,6 +15,19 @@ A IA acelera implementação; a revisão humana fecha invariantes financeiras. E
 5. **Co-authored-by: Cursor no commit** — removido; tip deve ser só identidade do candidato.
 
 Não trate narrativa de sessão como prova sem comando executado. Humanos aprovam commits e mudanças de invariante financeira.
+
+## Tabela de resultados (sugestões)
+
+| Resultado | Exemplo | Onde |
+| --- | --- | --- |
+| **Aceita** | Feature packages + JDBC sem ORM; jobs com lease no Postgres; HMAC em headers | ADRs 002/003/006/009 |
+| **Aceita** | Separar status de negócio vs técnico (`REQUIRES_REVIEW` derivado de `EXHAUSTED`) | ADR-007 |
+| **Corrigida** | Kill de processo como cobertura da janela crítica → narrativa ajustada (pós-persistência) | README / AI-014 |
+| **Corrigida** | Contadores financeiros na TX → `afterCommit` | telemetria |
+| **Corrigida** | Disputa de parcela → 409 + `reserveIfOpen` (não 500) | CreatePortabilityService |
+| **Rejeitada** | Reabrir `PORTED` via migration/script de reset | V8 histórica; lab-wipe |
+| **Rejeitada** | `Co-authored-by: Cursor` no commit | tip só do candidato |
+| **Rejeitada** | i18n multi-idioma completo (i18next) no console | AI-011 — pt-BR único |
 
 ## Sessões registradas
 
@@ -42,5 +55,6 @@ Não trate narrativa de sessão como prova sem comando executado. Humanos aprova
 | AI-023 | Paginação do histórico |
 | AI-024 | Alinhamento docs vs código (matriz/ADRs) |
 | AI-025 | Postman + seeds personas entrevista |
+| AI-046 | Backlog pendências review (este PR) |
 
 Nunca publique segredos ou dados reais de beneficiários.
