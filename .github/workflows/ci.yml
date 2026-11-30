@@ -198,13 +198,23 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
-      - uses: github/codeql-action/init@v4
-        with:
-          languages: java-kotlin, javascript-typescript
       - uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: "25"
+          cache: maven
+          cache-dependency-path: |
+            apps/portability-api/pom.xml
+            apps/central-simulator/pom.xml
+      # mvnw downloads Maven with wget. CodeQL's LD_PRELOAD makes that fetch fail
+      # once init has started, so the distribution must already be on disk.
+      - name: Install Maven distributions before CodeQL tracing
+        run: |
+          ./apps/portability-api/mvnw -B -f apps/portability-api/pom.xml -N -v
+          ./apps/central-simulator/mvnw -B -f apps/central-simulator/pom.xml -N -v
+      - uses: github/codeql-action/init@v4
+        with:
+          languages: java-kotlin, javascript-typescript
       - name: Build Java for CodeQL
         run: |
           ./apps/portability-api/mvnw -B -f apps/portability-api/pom.xml -DskipTests package
