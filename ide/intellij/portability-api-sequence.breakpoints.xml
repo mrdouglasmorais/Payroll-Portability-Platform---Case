@@ -10,7 +10,7 @@
             <option name="timeStamp" value="1" />
           </properties>
           <option name="timeStamp" value="1" />
-          <option name="description" value="SEQ_01_OPTIN — ciclo de vida: opt-in (HMAC à Central; UI só fala com a API)." />
+          <option name="description" value="SEQ_01_OPTIN — Operador autoriza na API (HMAC à Central; a UI só fala com a API)." />
         </line-breakpoint>
         <line-breakpoint enabled="true" suspend="THREAD" type="java-line">
           <url>file://$PROJECT_DIR$/apps/portability-api/src/main/java/br/com/payroll/portability/schedule/adapter/web/AgendaController.java</url>
@@ -19,7 +19,7 @@
             <option name="timeStamp" value="2" />
           </properties>
           <option name="timeStamp" value="2" />
-          <option name="description" value="SEQ_02_AGENDA — ciclo de vida: agenda assinada via API (UI nunca chama a Central)." />
+          <option name="description" value="SEQ_02_AGENDA — Operador consulta a agenda na API (a UI nunca chama a Central)." />
         </line-breakpoint>
         <line-breakpoint enabled="true" suspend="THREAD" type="java-line">
           <url>file://$PROJECT_DIR$/apps/portability-api/src/main/java/br/com/payroll/portability/portability/adapter/web/PortabilityController.java</url>
@@ -28,7 +28,7 @@
             <option name="timeStamp" value="3" />
           </properties>
           <option name="timeStamp" value="3" />
-          <option name="description" value="SEQ_03_POST_IDEMPOTENCY — W→A: POST com chave de idempotência (diagrama overview)." />
+          <option name="description" value="SEQ_03_POST_IDEMPOTENCY — Console → API: POST com chave de idempotência." />
         </line-breakpoint>
         <line-breakpoint enabled="true" suspend="THREAD" type="java-line">
           <url>file://$PROJECT_DIR$/apps/portability-api/src/main/java/br/com/payroll/portability/portability/application/CreatePortabilityService.java</url>
@@ -37,7 +37,7 @@
             <option name="timeStamp" value="4" />
           </properties>
           <option name="timeStamp" value="4" />
-          <option name="description" value="SEQ_04_ATOMIC_COMMIT — A→D: operação + reserva + evento + job (atômico; sem HTTP)." />
+          <option name="description" value="SEQ_04_ATOMIC_COMMIT — API → Postgres: operação + reserva + evento + job (atômico; sem HTTP)." />
         </line-breakpoint>
         <line-breakpoint enabled="true" suspend="THREAD" type="java-line">
           <url>file://$PROJECT_DIR$/apps/portability-api/src/main/java/br/com/payroll/portability/portability/adapter/web/PortabilityController.java</url>
@@ -46,7 +46,7 @@
             <option name="timeStamp" value="5" />
           </properties>
           <option name="timeStamp" value="5" />
-          <option name="description" value="SEQ_05_HTTP_202 — A→W: 202 + operationId (TX já commitada; worker ainda não chamou a" />
+          <option name="description" value="SEQ_05_HTTP_202 — API → Console: 202 + operationId (TX já commitada; worker ainda não chamou a Central)." />
         </line-breakpoint>
         <line-breakpoint enabled="true" suspend="THREAD" type="java-line">
           <url>file://$PROJECT_DIR$/apps/portability-api/src/main/java/br/com/payroll/portability/portability/adapter/worker/CentralPortabilityWorker.java</url>
@@ -55,52 +55,52 @@
             <option name="timeStamp" value="6" />
           </properties>
           <option name="timeStamp" value="6" />
-          <option name="description" value="SEQ_06_SIGNED_SUBMIT — J→C: POST assinado (fora da transação SQL do create)." />
+          <option name="description" value="SEQ_06_SIGNED_SUBMIT — Worker → Central: POST assinado (fora da transação SQL do create)." />
         </line-breakpoint>
         <line-breakpoint enabled="true" suspend="THREAD" type="java-line">
           <url>file://$PROJECT_DIR$/apps/portability-api/src/main/java/br/com/payroll/portability/portability/adapter/worker/CentralPortabilityWorker.java</url>
-          <line>208</line>
+          <line>209</line>
           <properties>
             <option name="timeStamp" value="7" />
           </properties>
           <option name="timeStamp" value="7" />
-          <option name="description" value="SEQ_07_ATTACH_PROTOCOL — C→J: 202 + protocolo; persistir só após aceite verificado." />
+          <option name="description" value="SEQ_07_ATTACH_PROTOCOL — Central → Worker: 202 + protocolo; persistir só após aceite verificado." />
         </line-breakpoint>
         <line-breakpoint enabled="true" suspend="THREAD" type="java-line">
           <url>file://$PROJECT_DIR$/apps/portability-api/src/main/java/br/com/payroll/portability/portability/adapter/worker/CentralPortabilityWorker.java</url>
-          <line>255</line>
+          <line>257</line>
           <properties>
             <option name="timeStamp" value="8" />
           </properties>
           <option name="timeStamp" value="8" />
-          <option name="description" value="SEQ_08_POLL_STATUS — J→C: GET status (polling; sem webhook no contrato)." />
+          <option name="description" value="SEQ_08_POLL_STATUS — Worker → Central: GET status (polling; sem webhook no contrato)." />
         </line-breakpoint>
         <line-breakpoint enabled="true" suspend="THREAD" type="java-line">
           <url>file://$PROJECT_DIR$/apps/portability-api/src/main/java/br/com/payroll/portability/portability/adapter/worker/CentralPortabilityWorker.java</url>
-          <line>268</line>
+          <line>270</line>
           <properties>
             <option name="timeStamp" value="9" />
           </properties>
           <option name="timeStamp" value="9" />
-          <option name="description" value="SEQ_09_CENTRAL_OUTCOME — C→J: PENDENTE (reagenda) ou terminal (confirma/rejeita)." />
+          <option name="description" value="SEQ_09_CENTRAL_OUTCOME — Central → Worker: PENDENTE (reagenda) ou terminal (confirma/rejeita)." />
         </line-breakpoint>
         <line-breakpoint enabled="true" suspend="THREAD" type="java-line">
           <url>file://$PROJECT_DIR$/apps/portability-api/src/main/java/br/com/payroll/portability/portability/adapter/worker/CentralPortabilityWorker.java</url>
-          <line>283</line>
+          <line>286</line>
           <properties>
             <option name="timeStamp" value="10" />
           </properties>
           <option name="timeStamp" value="10" />
-          <option name="description" value="SEQ_10_CONFIRM_AUDIT — J→D: confirma + auditoria; conta efetiva só aqui." />
+          <option name="description" value="SEQ_10_CONFIRM_AUDIT — Worker → Postgres: confirma + auditoria; conta efetiva só aqui." />
         </line-breakpoint>
         <line-breakpoint enabled="true" suspend="THREAD" type="java-line">
           <url>file://$PROJECT_DIR$/apps/portability-api/src/main/java/br/com/payroll/portability/portability/adapter/worker/CentralPortabilityWorker.java</url>
-          <line>293</line>
+          <line>297</line>
           <properties>
             <option name="timeStamp" value="11" />
           </properties>
           <option name="timeStamp" value="11" />
-          <option name="description" value="SEQ_11_REJECT_AUDIT — J→D: rejeita + auditoria; conta efetiva anterior preservada." />
+          <option name="description" value="SEQ_11_REJECT_AUDIT — Worker → Postgres: rejeita + auditoria; conta efetiva anterior preservada." />
         </line-breakpoint>
       </breakpoints>
     </breakpoint-manager>

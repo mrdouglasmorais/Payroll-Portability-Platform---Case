@@ -201,12 +201,14 @@ public class CentralPortabilityWorker {
                         operation.receivingAccount().account());
 
         try {
-            // SEQ_06_SIGNED_SUBMIT — J→C: POST assinado (fora da transação SQL do create).
+            // SEQ_06_SIGNED_SUBMIT — Worker → Central: POST assinado (fora da transação SQL do
+            // create).
             String protocol =
                     centralGateway.submitPortability(
                             request, idempotencyKey, operation.correlationId());
 
-            // SEQ_07_ATTACH_PROTOCOL — C→J: 202 + protocolo; persistir só após aceite verificado.
+            // SEQ_07_ATTACH_PROTOCOL — Central → Worker: 202 + protocolo; persistir só após aceite
+            // verificado.
             finalizeOperationService.attachProtocolWithFence(
                     operation.id(), protocol, job.id(), job.fenceToken(), owner(job));
             log.atInfo()
@@ -253,7 +255,7 @@ public class CentralPortabilityWorker {
 
         CentralStatus status;
         try {
-            // SEQ_08_POLL_STATUS — J→C: GET status (polling; sem webhook no contrato).
+            // SEQ_08_POLL_STATUS — Worker → Central: GET status (polling; sem webhook no contrato).
             status = centralGateway.pollStatus(protocol, operation.correlationId());
         } catch (CentralException ex) {
             MDC.put(LogFields.ATTEMPT, String.valueOf(job.attemptCount() + 1));
@@ -266,7 +268,8 @@ public class CentralPortabilityWorker {
             throw ex;
         }
 
-        // SEQ_09_CENTRAL_OUTCOME — C→J: PENDENTE (reagenda) ou terminal (confirma/rejeita).
+        // SEQ_09_CENTRAL_OUTCOME — Central → Worker: PENDENTE (reagenda) ou terminal
+        // (confirma/rejeita).
         if (status.awaiting()) {
             Duration delay =
                     status.retryAfter() != null && !status.retryAfter().isZero()
@@ -281,7 +284,8 @@ public class CentralPortabilityWorker {
         }
 
         if ("CONFIRMADA".equals(status.status())) {
-            // SEQ_10_CONFIRM_AUDIT — J→D: confirma + auditoria; conta efetiva só aqui.
+            // SEQ_10_CONFIRM_AUDIT — Worker → Postgres: confirma + auditoria; conta efetiva só
+            // aqui.
             finalizeOperationService.confirmWithFence(
                     operation.id(), job.id(), job.fenceToken(), owner(job));
             return "confirmed";
@@ -291,7 +295,8 @@ public class CentralPortabilityWorker {
                     status.motivoRejeicao() == null || status.motivoRejeicao().isBlank()
                             ? "Rejeitada pela Central"
                             : status.motivoRejeicao();
-            // SEQ_11_REJECT_AUDIT — J→D: rejeita + auditoria; conta efetiva anterior preservada.
+            // SEQ_11_REJECT_AUDIT — Worker → Postgres: rejeita + auditoria; conta efetiva anterior
+            // preservada.
             finalizeOperationService.rejectWithFence(
                     operation.id(), reason, job.id(), job.fenceToken(), owner(job));
             return "rejected";

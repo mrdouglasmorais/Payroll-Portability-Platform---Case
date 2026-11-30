@@ -48,17 +48,17 @@ import org.springframework.transaction.annotation.Transactional;
  * ide/intellij/portability-api-sequence.breakpoints.xml}.
  *
  * <ul>
- *   <li>{@code SEQ_01_OPTIN} — AuthorizationController
- *   <li>{@code SEQ_02_AGENDA} — AgendaController
- *   <li>{@code SEQ_03_POST_IDEMPOTENCY} — POST create + Idempotency-Key
- *   <li>{@code SEQ_04_ATOMIC_COMMIT} — operação + reserva + evento + job (atômico)
- *   <li>{@code SEQ_05_HTTP_202} — 202 + operationId
- *   <li>{@code SEQ_06_SIGNED_SUBMIT} — worker POST assinado à Central (fora da TX)
- *   <li>{@code SEQ_07_ATTACH_PROTOCOL} — 202 + protocolo persistido
- *   <li>{@code SEQ_08_POLL_STATUS} — GET status na Central
- *   <li>{@code SEQ_09_CENTRAL_OUTCOME} — PENDENTE ou terminal
- *   <li>{@code SEQ_10_CONFIRM_AUDIT} — confirma + auditoria (conta efetiva)
- *   <li>{@code SEQ_11_REJECT_AUDIT} — rejeita + auditoria (conta preservada)
+ *   <li>{@code SEQ_01_OPTIN} — Operador autoriza na API
+ *   <li>{@code SEQ_02_AGENDA} — Operador consulta a agenda na API
+ *   <li>{@code SEQ_03_POST_IDEMPOTENCY} — Console → API: POST + Idempotency-Key
+ *   <li>{@code SEQ_04_ATOMIC_COMMIT} — API → Postgres: operação + reserva + evento + job
+ *   <li>{@code SEQ_05_HTTP_202} — API → Console: 202 + operationId
+ *   <li>{@code SEQ_06_SIGNED_SUBMIT} — Worker → Central: POST assinado (fora da TX)
+ *   <li>{@code SEQ_07_ATTACH_PROTOCOL} — Central → Worker: 202 + protocolo
+ *   <li>{@code SEQ_08_POLL_STATUS} — Worker → Central: GET status
+ *   <li>{@code SEQ_09_CENTRAL_OUTCOME} — Central → Worker: PENDENTE ou terminal
+ *   <li>{@code SEQ_10_CONFIRM_AUDIT} — Worker → Postgres: confirma + auditoria
+ *   <li>{@code SEQ_11_REJECT_AUDIT} — Worker → Postgres: rejeita + auditoria
  * </ul>
  *
  * <p>{@code SQS_01_NO_QUEUE_BEFORE_CREATE}: não publique mensagem antes (nem no meio) deste método.
@@ -178,7 +178,8 @@ public class CreatePortabilityService {
                 }
             }
 
-            // SEQ_04_ATOMIC_COMMIT — A→D: operação + reserva + evento + job (atômico; sem HTTP).
+            // SEQ_04_ATOMIC_COMMIT — API → Postgres: operação + reserva + evento + job (atômico;
+            // sem HTTP).
             // SQS_03_OUTBOX_SAME_TX — operação + eventos + processing_jobs na MESMA TX (ver
             // insertAtomicCreate).
             // Não chame SQS.sendMessage aqui — dual-write clássico (commit≠publish).

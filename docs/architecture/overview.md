@@ -6,32 +6,32 @@ Este overview é o resumo executável no repositório; decisões devem rastrear 
 
 ```mermaid
 flowchart LR
-  U[Operador] --> W[React web]
-  W --> A[Portability API]
-  A --> D[(PostgreSQL plataforma)]
-  J[Worker persistente na API] --> D
-  J -->|HTTP assinado| C[Central simulada]
-  A -->|Consentimento e agenda assinados| C
-  C --> E[(PostgreSQL Central)]
+  Operador --> Console[Console web]
+  Console --> API[Portability API]
+  API --> Postgres[(Postgres da plataforma)]
+  Worker[Worker na API] --> Postgres
+  Worker -->|HTTP assinado| Central[Central simulada]
+  API -->|Consentimento e agenda assinados| Central
+  Central --> PostgresCentral[(Postgres da Central)]
 ```
 
 Módulos: consentimento, agenda, portabilidade, liquidação, auditoria; integração e shared são suporte. Empacotar por feature; domínio/aplicação/adaptadores só onde necessário. Sem acesso cruzado direto à persistência entre módulos. Liquidação pode permanecer dentro de portabilidade enquanto não houver ciclo de vida independente.
 
 ```mermaid
 sequenceDiagram
-  participant W as Web
-  participant A as API
-  participant D as DB plataforma
-  participant J as Worker
-  participant C as Central
-  W->>A: POST com chave de idempotência
-  A->>D: Operação + reserva + evento + job (atômico)
-  A-->>W: 202 + operationId
-  J->>C: POST assinado com chave externa estável
-  C-->>J: 202 + protocolo
-  J->>C: GET status
-  C-->>J: PENDENTE ou terminal
-  J->>D: Confirma ou rejeita + auditoria
+  participant Console as Console web
+  participant API as Portability API
+  participant Postgres as Postgres da plataforma
+  participant Worker as Worker
+  participant Central as Central simulada
+  Console->>API: POST com chave de idempotência
+  API->>Postgres: Operação + reserva + evento + job (atômico)
+  API-->>Console: 202 + operationId
+  Worker->>Central: POST assinado com chave externa estável
+  Central-->>Worker: 202 + protocolo
+  Worker->>Central: GET status
+  Central-->>Worker: PENDENTE ou terminal
+  Worker->>Postgres: Confirma ou rejeita + auditoria
 ```
 
 Breakpoints IntelliJ (`portability-api`, tags `SEQ_01`…`SEQ_11`): [ide/intellij/README.md](../../ide/intellij/README.md).

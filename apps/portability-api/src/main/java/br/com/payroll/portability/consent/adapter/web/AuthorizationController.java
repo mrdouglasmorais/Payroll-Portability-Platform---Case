@@ -36,7 +36,7 @@ public class AuthorizationController {
                         correlationId == null || correlationId.isBlank()
                                 ? UUID.randomUUID().toString()
                                 : correlationId);
-        // SEQ_01_OPTIN — ciclo de vida: opt-in (HMAC à Central; UI só fala com a API).
+        // SEQ_01_OPTIN — Operador autoriza na API (HMAC à Central; a UI só fala com a API).
         return ResponseEntity.status(HttpStatus.CREATED).body(new AuthorizationResponse(authId));
     }
 }

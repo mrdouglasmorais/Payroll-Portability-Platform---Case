@@ -22,7 +22,7 @@ public class AgendaController {
     public List<Map<String, Object>> agenda(
             @PathVariable String beneficiarioId,
             @RequestHeader(value = "X-Correlation-Id", required = false) String correlationId) {
-        // SEQ_02_AGENDA — ciclo de vida: agenda assinada via API (UI nunca chama a Central).
+        // SEQ_02_AGENDA — Operador consulta a agenda na API (a UI nunca chama a Central).
         return service.agenda(
                 beneficiarioId,
                 correlationId == null || correlationId.isBlank()
