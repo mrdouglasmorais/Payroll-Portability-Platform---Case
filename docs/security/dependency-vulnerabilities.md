@@ -100,8 +100,8 @@ PRs de security updates são agrupados por ecossistema (`applies-to: security-up
 O `./mvnw` da raiz força o pom do lab e ignora outro `-f`. Use o wrapper de cada app.
 
 ```bash
-./apps/portability-api/mvnw -B -f apps/portability-api/pom.xml dependency:tree -Dincludes=org.objenesis:objenesis
-./apps/central-simulator/mvnw -B -f apps/central-simulator/pom.xml dependency:tree -Dincludes=org.objenesis:objenesis
+./apps/portability-api/mvnw -B -f apps/portability-api/pom.xml dependency:tree | rg -i 'tomcat|jetty-server|postgresql:|android-json|commons-codec|objenesis'
+./apps/central-simulator/mvnw -B -f apps/central-simulator/pom.xml dependency:tree | rg -i 'tomcat|jetty-server|postgresql:|android-json|commons-codec|objenesis'
 ./apps/portability-api/mvnw -B -f apps/portability-api/pom.xml -Punit test
 ./apps/central-simulator/mvnw -B -f apps/central-simulator/pom.xml -Punit test
 ```
