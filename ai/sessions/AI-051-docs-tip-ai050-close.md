@@ -30,5 +30,5 @@ $ gh run list --branch main --limit 1
 
 - Validation: PASS (CI tip main green)
 - Human review / decision: pending — fecha com merge deste PR
-- Commit reference: pending
+- Commit reference: `0846a59` (branch `cursor/docs-ai050-tip-f950`)
 - Remaining risks: tip deste PR de docs novamente ficará um SHA atrás após o próprio merge (padrão do processo)
