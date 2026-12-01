@@ -29,4 +29,4 @@ BUILD SUCCESS — IT cutoffAfterLostAcceptanceStillResubmitsAndConfirms verde;
 
 - Validation: PASS (portability-api verify)
 - Human review / decision: pending
-- Commit reference: pending
+- Commit reference: `22321e8581b5dc83a9f97c36e3368b66fa319c28`
