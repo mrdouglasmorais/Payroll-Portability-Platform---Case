@@ -35,5 +35,5 @@ BUILD SUCCESS — Jacoco OK; ITs: HMAC 401 → REQUIRES_REVIEW; cutoff pré-SUBM
 
 - Validation: PASS (Maven verify ambos apps)
 - Human review / decision: pending (re-review do PR #15)
-- Commit reference: `b99c7dbc8f57c1fd8b5b69e615062ea206ea7963`
+- Commit reference: `8513d8dbcfd9da0fbfc35973cb370dc684d2bf1b`
 - Remaining risks: formatação ainda misturada nos commits anteriores do PR (sem rewrite); E2E Compose NOT_RUN neste turno; CI tip a confirmar após push
