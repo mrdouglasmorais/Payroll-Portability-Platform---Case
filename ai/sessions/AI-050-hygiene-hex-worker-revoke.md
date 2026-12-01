@@ -13,6 +13,7 @@
 - Worker: `SubmitToCentralHandler`, `PollCentralHandler`, `ProcessingJobSupport`
 - `POST /api/v1/autorizacoes/revogar` + OpenAPI + SPEC-001 + README
 - Tip evidence → `128b003` / run 46656611151; AI-049 closed
+- Breakpoints SEQ_06…11 apontam aos handlers; `SQS_08_DELAY_SECONDS` em `ProcessingJobSupport.reschedulePoll`
 
 ## Suggestions rejected and why
 
@@ -21,7 +22,7 @@
 ## Commands and actual outputs
 
 ```text
-$ cd apps/portability-api && ./mvnw -B verify
+$ (cd apps/portability-api && ./mvnw -B verify)
 BUILD SUCCESS — ArchUnit application≠web; SyncAgenda sem ResponseStatusException;
   worker orchestration ~214 linhas; revoke 204 IT
 
@@ -32,5 +33,6 @@ validated (warnings pré-existentes de components unused)
 ## Validation
 
 - Validation: PASS
-- Human review / decision: closed — sem pendências humanas abertas; incluída neste PR
+- Human review / decision: pending — aguarda merge/aprovação humana do PR #17 cobrindo `e680c6a`
 - Commit reference: `e680c6a` (branch `cursor/hygiene-hex-worker-revoke-f950`)
+- Remaining risks: crash entre aceite Central e persistência local do protocolo não coberto pela validação deste PR — mitigação em ADR-005 / runbook de reconciliação; revoke lab sem ownership/fencing de fila (autorização remota pode permanecer; trabalho já enfileirado ou admitido concorrentemente pode seguir)

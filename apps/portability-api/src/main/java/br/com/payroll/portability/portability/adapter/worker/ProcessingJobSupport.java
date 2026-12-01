@@ -41,6 +41,10 @@ public class ProcessingJobSupport {
         this.telemetry = telemetry;
     }
 
+    /**
+     * {@code SQS_08_DELAY_SECONDS} — reenviar com DelaySeconds (até 15 min) / Retry-After; evita
+     * busy-poll. Alternativa: mensagem POLL separada na fila.
+     */
     public void reschedulePoll(ProcessingJob job, String error, Duration delayOverride) {
         Duration delay = delayOverride == null ? properties.getPollDelay() : delayOverride;
         rescheduleAs(job, CentralPortabilityWorker.POLL, error, null, delay);
