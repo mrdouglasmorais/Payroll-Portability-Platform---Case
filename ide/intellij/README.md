@@ -21,12 +21,12 @@ Markers `// SEQ_*` follow [overview.md](../../docs/architecture/overview.md) (Mi
 | `SEQ_03_POST_IDEMPOTENCY` | Console → API: POST + Idempotency-Key | `PortabilityController` |
 | `SEQ_04_ATOMIC_COMMIT` | API → Postgres: operação + reserva + evento + job | `CreatePortabilityService` |
 | `SEQ_05_HTTP_202` | API → Console: 202 + operationId | `PortabilityController` |
-| `SEQ_06_SIGNED_SUBMIT` | Worker → Central: POST assinado (fora da TX) | `CentralPortabilityWorker.submit` |
-| `SEQ_07_ATTACH_PROTOCOL` | Central → Worker: 202 + protocolo | `CentralPortabilityWorker.submit` |
-| `SEQ_08_POLL_STATUS` | Worker → Central: GET status | `CentralPortabilityWorker.poll` |
-| `SEQ_09_CENTRAL_OUTCOME` | Central → Worker: PENDENTE ou terminal | `CentralPortabilityWorker.poll` |
-| `SEQ_10_CONFIRM_AUDIT` | Worker → Postgres: confirma + auditoria | `CentralPortabilityWorker.poll` |
-| `SEQ_11_REJECT_AUDIT` | Worker → Postgres: rejeita + auditoria | `CentralPortabilityWorker.poll` |
+| `SEQ_06_SIGNED_SUBMIT` | Worker → Central: POST assinado (fora da TX) | `SubmitToCentralHandler.handle` |
+| `SEQ_07_ATTACH_PROTOCOL` | Central → Worker: 202 + protocolo | `SubmitToCentralHandler.handle` |
+| `SEQ_08_POLL_STATUS` | Worker → Central: GET status | `PollCentralHandler.handle` |
+| `SEQ_09_CENTRAL_OUTCOME` | Central → Worker: PENDENTE ou terminal | `PollCentralHandler.handle` |
+| `SEQ_10_CONFIRM_AUDIT` | Worker → Postgres: confirma + auditoria | `PollCentralHandler.handle` |
+| `SEQ_11_REJECT_AUDIT` | Worker → Postgres: rejeita + auditoria | `PollCentralHandler.handle` |
 
 Native IntelliJ line-breakpoints (suspend **Thread**): merge `portability-api-sequence.breakpoints.xml` into `.idea/workspace.xml` (`XDebuggerManager`) after opening the project, then **View → Breakpoints**. Start **portability-api [Debug]**. IntelliJ lands on the `SEQ_*` comment and skips to the next executable line.
 

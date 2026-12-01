@@ -8,7 +8,9 @@ import br.com.payroll.portability.integration.central.CentralGateway;
 import br.com.payroll.portability.schedule.domain.InstallmentSnapshot;
 import br.com.payroll.portability.schedule.domain.InstallmentStatus;
 import br.com.payroll.portability.shared.domain.DomainException;
+import br.com.payroll.portability.shared.domain.ForbiddenException;
 import br.com.payroll.portability.shared.domain.Money;
+import br.com.payroll.portability.shared.domain.NotFoundException;
 import br.com.payroll.portability.shared.observability.LogEvents;
 import br.com.payroll.portability.shared.observability.LogFields;
 import java.util.ArrayList;
@@ -20,10 +22,8 @@ import java.util.Set;
 import java.util.UUID;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.support.TransactionTemplate;
-import org.springframework.web.server.ResponseStatusException;
 
 @Service
 public class SyncAgendaService {
@@ -53,14 +53,10 @@ public class SyncAgendaService {
         UUID beneficiaryId =
                 beneficiaryRepository
                         .findIdByExternalRef(beneficiaryExternalRef)
-                        .orElseThrow(
-                                () ->
-                                        new ResponseStatusException(
-                                                HttpStatus.NOT_FOUND,
-                                                "Beneficiário não encontrado"));
+                        .orElseThrow(() -> new NotFoundException("Beneficiário não encontrado"));
 
         if (!consentRepository.hasAcceptedConsent(beneficiaryId)) {
-            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Não há consentimento aceito");
+            throw new ForbiddenException("Não há consentimento aceito");
         }
 
         List<CentralAgendaItem> remote;
@@ -73,8 +69,7 @@ public class SyncAgendaService {
                         .addKeyValue(LogFields.EVENT, LogEvents.CENTRAL_AGENDA_FORBIDDEN)
                         .addKeyValue(LogFields.ERROR_CODE, ex.failureCode().name())
                         .log("Central forbade agenda (missing authorization?)");
-                throw new ResponseStatusException(
-                        HttpStatus.FORBIDDEN, "Agenda da Central proibida");
+                throw new ForbiddenException("Agenda da Central proibida");
             }
             if (ex.isTransientFailure()) {
                 throw ex;

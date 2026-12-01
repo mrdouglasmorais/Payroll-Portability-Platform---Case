@@ -87,6 +87,34 @@ paths:
           description: Conflict
         '503':
           description: Unavailable
+  /api/v1/autorizacoes/revogar:
+    post:
+      summary: Revoke a previously accepted local authorization
+      operationId: revokeAuthorization
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                beneficiarioId: *id001
+                convenioId: *id001
+              required:
+              - beneficiarioId
+              - convenioId
+              additionalProperties: false
+      responses:
+        '204':
+          description: >
+            Local consent marked REVOKED. Does not revoke Central authorization (simulator has
+            no revoke API), cancel already-queued portability jobs, or fence concurrent creates
+            that already passed the consent check under read-committed isolation.
+        '400':
+          description: Invalid request
+        '404':
+          description: Beneficiary or accepted consent not found
   /api/v1/beneficiarios/{beneficiarioId}/agenda:
     get:
       summary: Sync and list scoped installment agenda

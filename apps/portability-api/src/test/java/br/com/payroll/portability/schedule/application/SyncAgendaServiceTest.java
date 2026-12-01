@@ -18,7 +18,9 @@ import br.com.payroll.portability.integration.central.CentralGateway;
 import br.com.payroll.portability.schedule.domain.InstallmentSnapshot;
 import br.com.payroll.portability.schedule.domain.InstallmentStatus;
 import br.com.payroll.portability.shared.domain.DomainException;
+import br.com.payroll.portability.shared.domain.ForbiddenException;
 import br.com.payroll.portability.shared.domain.Money;
+import br.com.payroll.portability.shared.domain.NotFoundException;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.time.LocalDate;
@@ -33,10 +35,8 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.Mockito;
 import org.mockito.junit.jupiter.MockitoExtension;
-import org.springframework.http.HttpStatus;
 import org.springframework.transaction.TransactionStatus;
 import org.springframework.transaction.support.TransactionTemplate;
-import org.springframework.web.server.ResponseStatusException;
 
 @ExtendWith(MockitoExtension.class)
 class SyncAgendaServiceTest {
@@ -76,10 +76,7 @@ class SyncAgendaServiceTest {
     @Test
     void unknownBeneficiaryReturns404() {
         when(beneficiaryRepository.findIdByExternalRef("ben-x")).thenReturn(Optional.empty());
-        ResponseStatusException ex =
-                assertThrows(
-                        ResponseStatusException.class, () -> service.agenda("ben-x", "corr-1"));
-        assertEquals(HttpStatus.NOT_FOUND, ex.getStatusCode());
+        assertThrows(NotFoundException.class, () -> service.agenda("ben-x", "corr-1"));
     }
 
     @Test
@@ -87,10 +84,7 @@ class SyncAgendaServiceTest {
         when(beneficiaryRepository.findIdByExternalRef("ben-1"))
                 .thenReturn(Optional.of(beneficiaryId));
         when(consentRepository.hasAcceptedConsent(beneficiaryId)).thenReturn(false);
-        ResponseStatusException ex =
-                assertThrows(
-                        ResponseStatusException.class, () -> service.agenda("ben-1", "corr-1"));
-        assertEquals(HttpStatus.FORBIDDEN, ex.getStatusCode());
+        assertThrows(ForbiddenException.class, () -> service.agenda("ben-1", "corr-1"));
     }
 
     @Test
@@ -100,10 +94,7 @@ class SyncAgendaServiceTest {
         when(consentRepository.hasAcceptedConsent(beneficiaryId)).thenReturn(true);
         when(centralGateway.fetchAgenda("ben-1", "corr-1"))
                 .thenThrow(new CentralException("denied", false, 403));
-        ResponseStatusException ex =
-                assertThrows(
-                        ResponseStatusException.class, () -> service.agenda("ben-1", "corr-1"));
-        assertEquals(HttpStatus.FORBIDDEN, ex.getStatusCode());
+        assertThrows(ForbiddenException.class, () -> service.agenda("ben-1", "corr-1"));
     }
 
     @Test

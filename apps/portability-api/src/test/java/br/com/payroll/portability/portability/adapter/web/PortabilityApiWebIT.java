@@ -521,4 +521,24 @@ class PortabilityApiWebIT {
                         Integer.class);
         assertEquals(1, count);
     }
+
+    @Test
+    void revokeAcceptedConsentReturns204() throws Exception {
+        mockMvc.perform(
+                        post("/api/v1/autorizacoes/revogar")
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content(
+                                        "{\"beneficiarioId\":\"ben-web\",\"convenioId\":\"conv-1\"}"))
+                .andExpect(status().isNoContent());
+
+        String status =
+                jdbc.queryForObject(
+                        """
+            SELECT status FROM consents
+            WHERE beneficiary_id = ? AND agreement_id = 'conv-1'
+            """,
+                        String.class,
+                        beneficiaryId);
+        assertEquals("REVOKED", status);
+    }
 }

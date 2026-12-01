@@ -7,7 +7,9 @@ import static org.mockito.Mockito.when;
 import br.com.payroll.portability.integration.central.CentralException;
 import br.com.payroll.portability.portability.application.IdempotencyConflictException;
 import br.com.payroll.portability.shared.domain.DomainException;
+import br.com.payroll.portability.shared.domain.ForbiddenException;
 import br.com.payroll.portability.shared.domain.InstallmentConflictException;
+import br.com.payroll.portability.shared.domain.NotFoundException;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.springframework.dao.DataIntegrityViolationException;
@@ -32,6 +34,16 @@ class ApiExceptionHandlerTest {
 
         ProblemDetail idem = handler.idempotency(new IdempotencyConflictException("collision"));
         assertEquals(HttpStatus.CONFLICT.value(), idem.getStatus());
+    }
+
+    @Test
+    void mapsNotFoundAndForbidden() {
+        assertEquals(
+                HttpStatus.NOT_FOUND.value(),
+                handler.notFound(new NotFoundException("missing")).getStatus());
+        assertEquals(
+                HttpStatus.FORBIDDEN.value(),
+                handler.forbidden(new ForbiddenException("denied")).getStatus());
     }
 
     @Test

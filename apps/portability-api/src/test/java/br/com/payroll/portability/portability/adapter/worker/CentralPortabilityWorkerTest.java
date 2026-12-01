@@ -8,8 +8,6 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-import br.com.payroll.portability.beneficiary.application.BeneficiaryRepository;
-import br.com.payroll.portability.integration.central.CentralGateway;
 import br.com.payroll.portability.integration.central.CentralProperties;
 import br.com.payroll.portability.integration.central.IntegrationFailureCode;
 import br.com.payroll.portability.portability.application.FinalizeOperationService;
@@ -37,29 +35,32 @@ class CentralPortabilityWorkerTest {
 
     @Mock ProcessingJobRepository jobRepository;
     @Mock PortabilityOperationRepository operationRepository;
-    @Mock BeneficiaryRepository beneficiaryRepository;
     @Mock FinalizeOperationService finalizeOperationService;
-    @Mock CentralGateway centralGateway;
+    @Mock SubmitToCentralHandler submitHandler;
+    @Mock PollCentralHandler pollHandler;
     @Mock PortabilityTelemetry telemetry;
 
-    private CentralProperties properties;
     private CentralPortabilityWorker worker;
 
     @BeforeEach
     void setUp() {
-        properties = new CentralProperties();
+        CentralProperties properties = new CentralProperties();
         properties.setMaxAttempts(3);
         properties.setPollDelay(Duration.ofMillis(10));
         properties.setMaxBackoff(Duration.ofSeconds(60));
+        Clock clock = Clock.fixed(NOW, ZoneOffset.UTC);
+        ProcessingJobSupport support =
+                new ProcessingJobSupport(
+                        jobRepository, finalizeOperationService, properties, clock, telemetry);
         worker =
                 new CentralPortabilityWorker(
                         jobRepository,
                         operationRepository,
-                        beneficiaryRepository,
-                        finalizeOperationService,
-                        centralGateway,
+                        submitHandler,
+                        pollHandler,
+                        support,
                         properties,
-                        Clock.fixed(NOW, ZoneOffset.UTC),
+                        clock,
                         telemetry,
                         ObservationRegistry.create());
     }
@@ -90,7 +91,7 @@ class CentralPortabilityWorkerTest {
                         eq(IntegrationFailureCode.INTEGRATION_ERROR.name()),
                         eq(NOW));
         verify(jobRepository, never()).markExhausted(any(), anyLong(), any(), any(), any());
-        verify(centralGateway, never()).submitPortability(any(), any(), any());
+        verify(submitHandler, never()).handle(any());
     }
 
     @Test
@@ -111,7 +112,7 @@ class CentralPortabilityWorkerTest {
         verify(jobRepository, never())
                 .reschedule(any(), anyLong(), any(), any(), anyInt(), any(), any(), any());
         verify(telemetry).jobExhausted();
-        verify(centralGateway, never()).submitPortability(any(), any(), any());
+        verify(submitHandler, never()).handle(any());
     }
 
     private static ProcessingJob claimedJob(int attemptCount, long fenceToken) {

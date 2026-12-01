@@ -30,6 +30,6 @@ bf0c76773fc609c97b3977fc8415defa9cd587d9
 ## Validation
 
 - Validation: PASS (evidência de tip/CI e SHAs consultados; docs only)
-- Human review / decision: pending (este PR)
+- Human review / decision: closed — mergeado no PR [#16](https://github.com/mrdouglasmorais/Payroll-Portability-Platform---Case/pull/16) (`128b003` na `main`)
 - Commit reference: `bc8c2ad359885c68c419dd9ec239c086f7670ac4`
 - Remaining risks: nenhum funcional

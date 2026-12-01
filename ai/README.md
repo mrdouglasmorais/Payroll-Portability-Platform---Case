@@ -59,5 +59,6 @@ Não trate narrativa de sessão como prova sem comando executado. Humanos aprova
 | AI-047 | Regressões HMAC + corte |
 | AI-048 | Corte só na 1ª SUBMIT |
 | AI-049 | Tip evidence + comece-aqui |
+| AI-050 | Higiene hexagonal / worker / revoke |
 
 Nunca publique segredos ou dados reais de beneficiários.
