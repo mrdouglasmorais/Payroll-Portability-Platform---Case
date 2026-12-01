@@ -263,7 +263,7 @@ Divergências conscientes do esboço PDF (ex.: agenda `OPEN` vs `ABERTA`, conta 
 - Kill de processo cobre pós-persistência do protocolo; janela pré-persistência é residual documentado
 - Acessibilidade automatizada é smoke (axe + teclado), não certificação WCAG 2.2 AA integral
 - Contadores Prometheus são operacionais — fonte contábil = Postgres + trilha de auditoria
-- Consentimento: status `REVOKED` existe no domínio; canal/evidência de opt-in e fluxo HTTP de revogação ainda não são persistidos (SPEC-001)
+- Consentimento: `POST /api/v1/autorizacoes/revogar` marca `REVOKED` na plataforma; canal/evidência do opt-in e revoke na Central ficam como limitação (SPEC-001)
 - Volumes de lab com `V12` da Central já aplicada: se o checksum Flyway mudar após ajuste de comentário, usar `flyway repair` (não reescrever histórico git)
 
 ## Trade-offs considerados
@@ -330,8 +330,8 @@ O desafio pede uso auditável de IA. Skills em `.agents/skills/`; evidências em
 
 | Campo | Valor |
 | --- | --- |
-| SHA (tip `main`) | `fd6ce42e98cea131c9efc21a3eebb02271be04da` |
-| CI no tip `main` | [SUCCESS — run 46550978107](https://github.com/mrdouglasmorais/Payroll-Portability-Platform---Case/actions/runs/46550978107) (push do merge do [#15](https://github.com/mrdouglasmorais/Payroll-Portability-Platform---Case/pull/15); 1ª execução falhou por Maven Central 429; re-run verde) |
-| PR de origem | [#15](https://github.com/mrdouglasmorais/Payroll-Portability-Platform---Case/pull/15) `fix/pendencias-review` — CI do tip do PR: [run 46550700664](https://github.com/mrdouglasmorais/Payroll-Portability-Platform---Case/actions/runs/46550700664) |
+| SHA (tip `main`) | `128b00309876fde10c4ec5d93e1ddaa4dc9439d7` |
+| CI no tip `main` | [SUCCESS — run 46656611151](https://github.com/mrdouglasmorais/Payroll-Portability-Platform---Case/actions/runs/46656611151) (merge do [#16](https://github.com/mrdouglasmorais/Payroll-Portability-Platform---Case/pull/16)) |
+| Histórico recente | [#15](https://github.com/mrdouglasmorais/Payroll-Portability-Platform---Case/pull/15) `fd6ce42` — [run 46550978107](https://github.com/mrdouglasmorais/Payroll-Portability-Platform---Case/actions/runs/46550978107) |
 
-Não declare CI verde para commits ainda não publicados **nem** para tip com Actions vermelho.
+Não declare CI verde para commits ainda não publicados **nem** para tip com Actions vermelho. Após o merge deste PR de higiene, atualize esta tabela para o novo SHA da `main`.

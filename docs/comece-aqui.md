@@ -38,6 +38,7 @@ Detalhes e sem Docker: [README](../README.md).
 - Conta efetiva só muda em `CONFIRMADA`; rejeição preserva a anterior  
 - Corte D-x no create e na **1ª** SUBMIT; após aceite da Central, Central é SoT  
 - Auditoria `operation_events` append-only  
+- Consentimento aceito pode ser **revogado** localmente (`POST /api/v1/autorizacoes/revogar`)  
 
 ## Como provar
 

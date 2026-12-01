@@ -11,7 +11,7 @@ Register opt-in for beneficiary and agreement; store unique authorization ID onl
 Given no consent, agenda access fails; after accepted opt-in, matching agreement is accessible.
 
 ## Limitations
-Canal e evidência do opt-in (e da revogação) **não** são persistidos nesta versão — apenas status + `authorizationId` após aceite da Central. Fluxo HTTP de revogação e trilha de evidência ficam como evolução; `Consent.revoke` existe no domínio para não fechar a porta.
+Canal e evidência do opt-in (e da revogação) **não** são persistidos nesta versão — apenas status + `authorizationId` após aceite da Central. A revogação local (`POST /api/v1/autorizacoes/revogar`) marca `REVOKED` na plataforma; o simulador da Central **não** tem API de revoke — a autorização remota pode permanecer até limpeza de lab.
 
 ## Evidence
-`PortabilityApiWebIT`, dual-stack, Playwright; unit `ConsentTest` (incl. revoke).
+`PortabilityApiWebIT`, dual-stack, Playwright; unit `ConsentTest` / `RevokeConsentServiceTest` (incl. revoke HTTP 204).
