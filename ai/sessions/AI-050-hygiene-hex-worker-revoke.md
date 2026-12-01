@@ -33,4 +33,4 @@ validated (warnings pré-existentes de components unused)
 
 - Validation: PASS
 - Human review / decision: closed — sem pendências humanas abertas; incluída neste PR
-- Commit reference: `d8f0c26` (branch `cursor/hygiene-hex-worker-revoke-f950`)
+- Commit reference: `e680c6a` (branch `cursor/hygiene-hex-worker-revoke-f950`)
