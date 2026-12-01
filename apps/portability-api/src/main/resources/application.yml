@@ -20,7 +20,8 @@ management:
   endpoints:
     web:
       exposure:
-        include: health,info,prometheus,metrics
+        # Default: health/info only. Lab Compose sets prometheus,metrics for scrape.
+        include: ${MANAGEMENT_ENDPOINTS_WEB_EXPOSURE_INCLUDE:health,info}
   endpoint:
     health:
       # Lab has no Spring Security: when_authorized hides details (no principal).
@@ -54,9 +55,12 @@ logging:
 app:
   cors:
     allowed-origins: ${APP_CORS_ALLOWED_ORIGINS:http://localhost:5173,http://127.0.0.1:5173}
+  portability:
+    assignee-creditor: ${APP_PORTABILITY_ASSIGNEE_CREDITOR}
+    cutoff-days-before-discount: ${APP_PORTABILITY_CUTOFF_DAYS:1}
   central:
     base-url: ${CENTRAL_BASE_URL:http://localhost:8081}
-    hmac-secret: ${CENTRAL_HMAC_SECRET:local-test-hmac-secret}
+    hmac-secret: ${CENTRAL_HMAC_SECRET}
     hmac-key-id: ${CENTRAL_HMAC_KEY_ID:local-test-key}
     connect-timeout: PT2S
     read-timeout: PT5S

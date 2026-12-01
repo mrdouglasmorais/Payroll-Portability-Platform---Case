@@ -80,6 +80,7 @@ export SPRING_DATASOURCE_URL=jdbc:postgresql://localhost:5432/portability
 export SPRING_DATASOURCE_USERNAME=portability SPRING_DATASOURCE_PASSWORD=portability
 export CENTRAL_BASE_URL=http://localhost:8081
 export CENTRAL_HMAC_SECRET=local-test-hmac-secret CENTRAL_HMAC_KEY_ID=local-test-key
+export APP_PORTABILITY_ASSIGNEE_CREDITOR=creditor-x
 export SERVER_PORT=8080
 ./mvnw spring-boot:run
 
@@ -260,6 +261,19 @@ Divergências conscientes do esboço PDF (ex.: agenda `OPEN` vs `ABERTA`, conta 
 - Kill de processo cobre pós-persistência do protocolo; janela pré-persistência é residual documentado
 - Acessibilidade automatizada é smoke (axe + teclado), não certificação WCAG 2.2 AA integral
 - Contadores Prometheus são operacionais — fonte contábil = Postgres + trilha de auditoria
+- Consentimento: status `REVOKED` existe no domínio; canal/evidência de opt-in e fluxo HTTP de revogação ainda não são persistidos (SPEC-001)
+- Volumes de lab com `V12` da Central já aplicada: se o checksum Flyway mudar após ajuste de comentário, usar `flyway repair` (não reescrever histórico git)
+
+## Trade-offs considerados
+
+- **Monólito modular vs microsserviços** — módulos por feature com ports/adapters no mesmo deploy reduz custo operacional do case; limites guardados por ArchUnit. [ADR-002](docs/adr/ADR-002-modular-monolith.md).
+- **Jobs no Postgres vs broker** — tabela `processing_jobs` com lease/fence evita dual-write e atende o enunciado; SQS/outbox documentado como evolução. [ADR-006](docs/adr/ADR-006-persistent-jobs.md).
+- **Polling vs webhook** — o contrato da Central sugere `202` + status com `Retry-After`; polling persistente com backoff cabe no lab. [ADR-010](docs/adr/ADR-010-polling.md).
+- **JDBC vs JPA** — SQL explícito e `NUMERIC`/`timestamptz` sem ORM mantém invariantes financeiras legíveis e testáveis. [ADR-003](docs/adr/ADR-003-postgresql.md).
+- **HMAC no header vs no corpo** — assinatura em headers deixa o JSON só com negócio e evita autoassinatura do campo `assinatura`. Falha de HMAC na Central é **401**; 403/409 ficam para negócio. [ADR-009](docs/adr/ADR-009-hmac.md).
+- **Falhas determinísticas vs probabilísticas** — sufixos/`X-Sim-Fault` para CI; `CENTRAL_FAULT_RATE` opcional para demos “ocasionais”. [ADR-004](docs/adr/ADR-004-central-simulator.md).
+- **Hash semântico (plataforma) vs hash bruto (Central)** — fingerprint canônico na plataforma; Central hasheia o corpo bruto como sistema externo. [ADR-005](docs/adr/ADR-005-idempotency.md).
+- **Corte local vs Central como SoT** — corte D-x no create e na **primeira** SUBMIT; reenvios (aceite perdido) sempre repetem a mesma chave e deferem à Central; depois de `CONFIRMADA`, confirma localmente (alerta se o corte já passou). [ADR-007](docs/adr/ADR-007-state-machine.md).
 
 ## Decisões arquiteturais
 
@@ -314,9 +328,9 @@ O desafio pede uso auditável de IA. Skills em `.agents/skills/`; evidências em
 
 | Campo | Valor |
 | --- | --- |
-| SHA (tip `main`) | `1b423979d13187575e1bee1b25f04ffd60586088` |
-| CI no tip | [SUCCESS 8/8](https://github.com/mrdouglasmorais/Payroll-Portability-Platform---Case/actions/runs/45941296057) |
-| Tip branch PR | `1500441445ddb368de28dfde8b899a7e59da7cb2` (`feat/lab-complements-interview`) — [SUCCESS 8/8](https://github.com/mrdouglasmorais/Payroll-Portability-Platform---Case/actions/runs/46217713948) (`mutation` skipped no PR) |
-| Última CI verde conhecida | tip `main` acima; tip anterior com falha: `bef4234` [FAIL compose-smoke](https://github.com/mrdouglasmorais/Payroll-Portability-Platform---Case/actions/runs/45940063545) |
+| SHA (tip `main`) | `c15760b720bc4a7aa424cdc2920e4111742d490c` |
+| CI no tip `main` | ver Actions no tip; tip anterior documentado abaixo |
+| Tip branch PR | `fix/pendencias-review` — [SUCCESS](https://github.com/mrdouglasmorais/Payroll-Portability-Platform---Case/actions/runs/46536141757) (PR [#15](https://github.com/mrdouglasmorais/Payroll-Portability-Platform---Case/pull/15); `mutation` skipped no PR) |
+| Última CI verde conhecida (PR) | [run 46536141757](https://github.com/mrdouglasmorais/Payroll-Portability-Platform---Case/actions/runs/46536141757) SUCCESS (backends, frontend, compose-smoke + Playwright, CodeQL, Trivy, Gitleaks, OpenAPI) |
 
 Não declare CI verde para commits ainda não publicados **nem** para tip com Actions vermelho.

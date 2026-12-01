@@ -17,7 +17,7 @@ management:
   endpoints:
     web:
       exposure:
-        include: health,info,prometheus,metrics
+        include: ${MANAGEMENT_ENDPOINTS_WEB_EXPOSURE_INCLUDE:health,info}
   endpoint:
     health:
       # Lab has no Spring Security: when_authorized hides details (no principal).
@@ -48,7 +48,7 @@ logging:
       console: ecs
 
 app:
-  hmac-secret: ${CENTRAL_HMAC_SECRET:local-test-hmac-secret}
+  hmac-secret: ${CENTRAL_HMAC_SECRET}
   hmac-key-id: ${CENTRAL_HMAC_KEY_ID:local-test-key}
   hmac-max-skew: PT5M
   sim:

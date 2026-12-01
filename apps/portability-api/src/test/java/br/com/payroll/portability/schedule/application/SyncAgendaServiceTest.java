@@ -162,12 +162,17 @@ class SyncAgendaServiceTest {
                         InstallmentStatus.OPEN);
         when(installmentRepository.findByExternalId("parcela-1"))
                 .thenReturn(Optional.of(existingOpen));
+        when(consentRepository.listAcceptedAgreementIds(beneficiaryId))
+                .thenReturn(List.of("conv-1"));
 
         List<Map<String, Object>> response = service.agenda("ben-1", "corr-1");
         assertEquals(1, response.size());
         assertEquals("parcela-1", response.get(0).get("parcelaId"));
+        assertEquals("OPEN", response.get(0).get("status"));
         verify(installmentRepository).updateOpenAgendaAttributes(any());
         verify(installmentRepository, never()).save(any());
+        verify(installmentRepository)
+                .markOpenUnavailableExcept(eq(beneficiaryId), eq("conv-1"), any());
     }
 
     @Test
@@ -187,10 +192,97 @@ class SyncAgendaServiceTest {
         when(consentRepository.findAccepted(beneficiaryId, "conv-1"))
                 .thenReturn(Optional.of(acceptedConsent("conv-1")));
         when(installmentRepository.findByExternalId("parcela-new")).thenReturn(Optional.empty());
+        when(consentRepository.listAcceptedAgreementIds(beneficiaryId))
+                .thenReturn(List.of("conv-1"));
 
         List<Map<String, Object>> response = service.agenda("ben-1", "corr-1");
         assertEquals(1, response.size());
         verify(installmentRepository).save(any(InstallmentSnapshot.class));
+        verify(installmentRepository)
+                .markOpenUnavailableExcept(eq(beneficiaryId), eq("conv-1"), any());
+    }
+
+    @Test
+    void exposesLocalReservedStatusInsteadOfCentralOpen() {
+        runTxInline();
+        when(beneficiaryRepository.findIdByExternalRef("ben-1"))
+                .thenReturn(Optional.of(beneficiaryId));
+        when(consentRepository.hasAcceptedConsent(beneficiaryId)).thenReturn(true);
+        CentralAgendaItem open =
+                new CentralAgendaItem(
+                        "parcela-1",
+                        "conv-1",
+                        new BigDecimal("10.00"),
+                        LocalDate.of(2026, 12, 1),
+                        "OPEN");
+        when(centralGateway.fetchAgenda("ben-1", "corr-1")).thenReturn(List.of(open));
+        when(consentRepository.findAccepted(beneficiaryId, "conv-1"))
+                .thenReturn(Optional.of(acceptedConsent("conv-1")));
+        when(consentRepository.listAcceptedAgreementIds(beneficiaryId))
+                .thenReturn(List.of("conv-1"));
+        InstallmentSnapshot reserved =
+                new InstallmentSnapshot(
+                        UUID.randomUUID(),
+                        "parcela-1",
+                        beneficiaryId,
+                        "conv-1",
+                        Money.of(new BigDecimal("10.00")),
+                        LocalDate.of(2026, 12, 1),
+                        InstallmentStatus.RESERVED);
+        when(installmentRepository.findByExternalId("parcela-1")).thenReturn(Optional.of(reserved));
+
+        List<Map<String, Object>> response = service.agenda("ben-1", "corr-1");
+        assertEquals("RESERVED", response.get(0).get("status"));
+    }
+
+    @Test
+    void restoresUnavailableWhenParcelReappears() {
+        runTxInline();
+        when(beneficiaryRepository.findIdByExternalRef("ben-1"))
+                .thenReturn(Optional.of(beneficiaryId));
+        when(consentRepository.hasAcceptedConsent(beneficiaryId)).thenReturn(true);
+        CentralAgendaItem open =
+                new CentralAgendaItem(
+                        "parcela-1",
+                        "conv-1",
+                        new BigDecimal("12.00"),
+                        LocalDate.of(2026, 12, 15),
+                        "OPEN");
+        when(centralGateway.fetchAgenda("ben-1", "corr-1")).thenReturn(List.of(open));
+        when(consentRepository.findAccepted(beneficiaryId, "conv-1"))
+                .thenReturn(Optional.of(acceptedConsent("conv-1")));
+        when(consentRepository.listAcceptedAgreementIds(beneficiaryId))
+                .thenReturn(List.of("conv-1"));
+        InstallmentSnapshot unavailable =
+                new InstallmentSnapshot(
+                        UUID.randomUUID(),
+                        "parcela-1",
+                        beneficiaryId,
+                        "conv-1",
+                        Money.of(new BigDecimal("10.00")),
+                        LocalDate.of(2026, 11, 1),
+                        InstallmentStatus.UNAVAILABLE);
+        when(installmentRepository.findByExternalId("parcela-1"))
+                .thenReturn(Optional.of(unavailable));
+
+        service.agenda("ben-1", "corr-1");
+        verify(installmentRepository).restoreUnavailableToOpen(any(InstallmentSnapshot.class));
+        verify(installmentRepository)
+                .markOpenUnavailableExcept(eq(beneficiaryId), eq("conv-1"), any());
+    }
+
+    @Test
+    void emptyAuthorizedAgendaSkipsUnavailableWipe() {
+        runTxInline();
+        when(beneficiaryRepository.findIdByExternalRef("ben-1"))
+                .thenReturn(Optional.of(beneficiaryId));
+        when(consentRepository.hasAcceptedConsent(beneficiaryId)).thenReturn(true);
+        when(centralGateway.fetchAgenda("ben-1", "corr-1")).thenReturn(List.of());
+
+        List<Map<String, Object>> response = service.agenda("ben-1", "corr-1");
+        assertEquals(0, response.size());
+        verify(installmentRepository, never()).markOpenUnavailableExcept(any(), any(), any());
+        verify(consentRepository, never()).listAcceptedAgreementIds(any());
     }
 
     private Consent acceptedConsent(String agreementId) {

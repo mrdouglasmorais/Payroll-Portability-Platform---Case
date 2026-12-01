@@ -80,7 +80,7 @@ PARCELA="$(python3 -c 'import json,sys; a=json.load(sys.stdin); print(a[0]["parc
 
 IDEM="e2e-confirm-$(uuidgen | tr '[:upper:]' '[:lower:]')"
 CREATE_BODY=$(cat <<EOF
-{"beneficiarioId":"ben-001","parcelas":["${PARCELA}"],"credorCessionario":"creditor-e2e","contaRecebimento":{"banco":"001","agencia":"1234","conta":"99999-0"}}
+{"beneficiarioId":"ben-001","parcelas":["${PARCELA}"],"credorCessionario":"creditor-x","contaRecebimento":{"banco":"001","agencia":"1234","conta":"99999-0"}}
 EOF
 )
 raw="$(post_json /api/v1/operacoes-portabilidade "$CREATE_BODY" -H "Idempotency-Key: ${IDEM}")"
@@ -97,7 +97,7 @@ OP2="$(json_field "$BODY" operationId)"
 
 # Mismatch payload -> 409
 BAD_BODY=$(cat <<EOF
-{"beneficiarioId":"ben-001","parcelas":["${PARCELA}"],"credorCessionario":"other-creditor","contaRecebimento":{"banco":"001","agencia":"1234","conta":"99999-0"}}
+{"beneficiarioId":"ben-001","parcelas":["${PARCELA}"],"credorCessionario":"creditor-x","contaRecebimento":{"banco":"001","agencia":"9999","conta":"99999-0"}}
 EOF
 )
 raw="$(post_json /api/v1/operacoes-portabilidade "$BAD_BODY" -H "Idempotency-Key: ${IDEM}")"
@@ -123,7 +123,7 @@ PARCELA_R="$(python3 -c 'import json,sys; a=json.load(sys.stdin); print(a[0]["pa
 
 IDEM_R="e2e-reject-$(uuidgen | tr '[:upper:]' '[:lower:]')"
 CREATE_R=$(cat <<EOF
-{"beneficiarioId":"ben-001-reject","parcelas":["${PARCELA_R}"],"credorCessionario":"creditor-e2e","contaRecebimento":{"banco":"001","agencia":"1234","conta":"88888-0"}}
+{"beneficiarioId":"ben-001-reject","parcelas":["${PARCELA_R}"],"credorCessionario":"creditor-x","contaRecebimento":{"banco":"001","agencia":"1234","conta":"88888-0"}}
 EOF
 )
 raw="$(post_json /api/v1/operacoes-portabilidade "$CREATE_R" -H "Idempotency-Key: ${IDEM_R}")"

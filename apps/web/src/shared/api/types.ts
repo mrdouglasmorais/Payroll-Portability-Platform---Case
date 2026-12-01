@@ -20,7 +20,8 @@ export type ReceivingAccount = {
 export type PortabilityRequest = {
   beneficiarioId: string
   parcelas: string[]
-  credorCessionario: string
+  /** Opcional; se omitido a API usa o credor configurado no servidor. */
+  credorCessionario?: string
   contaRecebimento: ReceivingAccount
 }
 

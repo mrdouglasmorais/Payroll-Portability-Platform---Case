@@ -115,7 +115,7 @@ export default function () {
   const body = JSON.stringify({
     beneficiarioId: beneficiary,
     parcelas: [parcela],
-    credorCessionario: 'creditor-k6',
+    credorCessionario: 'creditor-x',
     contaRecebimento: { banco: '001', agencia: '1234', conta: `${__VU}-${__ITER}` },
   })
 

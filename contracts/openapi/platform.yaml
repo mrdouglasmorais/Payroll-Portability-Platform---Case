@@ -186,13 +186,27 @@ paths:
                   items: *id001
                   minItems: 1
                   uniqueItems: true
-                credorCessionario: *id001
+                credorCessionario:
+                  type: string
+                  maxLength: 128
+                  description: >
+                    Opcional por compatibilidade. Se informado, deve igualar
+                    app.portability.assignee-creditor (senão HTTP 422). O credor
+                    efetivo vem sempre da configuração da plataforma.
                 contaRecebimento:
                   type: object
                   properties:
-                    banco: *id001
-                    agencia: *id001
-                    conta: *id001
+                    banco:
+                      type: string
+                      pattern: '^[0-9]{3}$'
+                      description: Código do banco (3 dígitos)
+                    agencia:
+                      type: string
+                      pattern: '^[0-9]{1,6}$'
+                    conta:
+                      type: string
+                      pattern: '^[0-9]{1,12}(-[0-9X])?$'
+                      description: Conta numérica com dígito verificador opcional
                   required:
                   - banco
                   - agencia
@@ -201,7 +215,6 @@ paths:
               required:
               - beneficiarioId
               - parcelas
-              - credorCessionario
               - contaRecebimento
               additionalProperties: false
       responses:

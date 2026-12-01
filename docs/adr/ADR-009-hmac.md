@@ -28,6 +28,7 @@ Campo `assinatura` no JSON (como no esboço do PDF), com exclusão pré-canônic
 
 - Compatível em espírito com o requisito de integridade do desafio; diverge deliberadamente da forma ilustrativa do PDF.
 - Evita recursão assinatura-dentro-do-payload.
+- Falhas de autenticação/integridade no `HmacFilter` da Central respondem **HTTP 401** (assinatura inválida, skew, replay, headers ausentes). Denials de negócio permanecem **403/409** na camada de protocolo — a plataforma não pode confundir HMAC com `REJEITADA` ([ADR-007](ADR-007-state-machine.md)).
 - Produção ainda precisaria de TLS/mTLS e rotação de chaves (fora do lab).
 
 ## Revisit

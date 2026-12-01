@@ -11,6 +11,7 @@ import br.com.payroll.portability.portability.domain.ReceivingAccount;
 import br.com.payroll.portability.schedule.application.InstallmentRepository;
 import br.com.payroll.portability.schedule.domain.InstallmentSnapshot;
 import br.com.payroll.portability.schedule.domain.InstallmentStatus;
+import br.com.payroll.portability.shared.domain.DomainException;
 import br.com.payroll.portability.shared.domain.Money;
 import java.time.Clock;
 import java.time.Instant;
@@ -65,7 +66,7 @@ class CreatePortabilityServiceIT {
     void setUp() {
         jdbc.update("DELETE FROM idempotency_keys");
         jdbc.update("DELETE FROM processing_jobs");
-        jdbc.update("DELETE FROM operation_events");
+        jdbc.update("TRUNCATE TABLE operation_events");
         jdbc.update("DELETE FROM installment_reservations");
         jdbc.update("DELETE FROM operation_installments");
         jdbc.update("DELETE FROM portability_operations");
@@ -177,6 +178,31 @@ class CreatePortabilityServiceIT {
                                         "idem-conflict",
                                         "corr-2",
                                         "hash-b")));
+    }
+
+    @Test
+    void zeroAmountInstallmentIsRejected() {
+        installmentRepository.save(
+                new InstallmentSnapshot(
+                        UUID.randomUUID(),
+                        "parcela-zero",
+                        beneficiaryId,
+                        "conv-1",
+                        Money.of("0.00"),
+                        LocalDate.of(2027, 6, 1),
+                        InstallmentStatus.OPEN));
+        assertThrows(
+                DomainException.class,
+                () ->
+                        service.create(
+                                new PortabilityCommand(
+                                        beneficiaryId,
+                                        Set.of("parcela-zero"),
+                                        "creditor-x",
+                                        new ReceivingAccount("001", "1234", "56789-0"),
+                                        "idem-zero",
+                                        "corr-zero",
+                                        "hash-zero")));
     }
 
     @Test

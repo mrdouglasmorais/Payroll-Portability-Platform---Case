@@ -125,7 +125,7 @@ describe('PortabilityWizard', () => {
     await user.click(screen.getByRole('checkbox'))
     await user.click(screen.getByRole('button', { name: 'Continuar' }))
 
-    await user.type(screen.getByLabelText('Credor cessionário'), 'creditor-x')
+    expect(screen.getByLabelText(/Credor cessionário/i)).toHaveValue('creditor-x')
     await user.type(screen.getByLabelText('Banco'), '001')
     await user.type(screen.getByLabelText('Agência'), '1234')
     await user.type(screen.getByLabelText('Conta'), '56789-0')
@@ -295,7 +295,7 @@ describe('PortabilityWizard', () => {
     await screen.findByText('parcela-1')
     await user.click(screen.getByRole('checkbox'))
     await user.click(screen.getByRole('button', { name: 'Continuar' }))
-    await user.type(screen.getByLabelText('Credor cessionário'), 'creditor-x')
+    expect(screen.getByLabelText(/Credor cessionário/i)).toHaveValue('creditor-x')
     await user.type(screen.getByLabelText('Banco'), '001')
     await user.type(screen.getByLabelText('Agência'), '1234')
     await user.type(screen.getByLabelText('Conta'), '56789-0')

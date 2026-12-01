@@ -59,7 +59,7 @@ class CentralHmacIT {
         var req =
                 signedPost("/autorizacoes", body, null, "")
                         .content("{\"beneficiarioId\":\"ben-999\",\"convenioId\":\"conv-1\"}");
-        mockMvc().perform(req).andExpect(status().isForbidden());
+        mockMvc().perform(req).andExpect(status().isUnauthorized());
     }
 
     @Test
@@ -78,7 +78,7 @@ class CentralHmacIT {
                                 .header("X-Nonce", nonce)
                                 .header("X-Key-Id", hmacService.keyId())
                                 .header("X-Correlation-Id", correlation))
-                .andExpect(status().isForbidden());
+                .andExpect(status().isUnauthorized());
         mockMvc()
                 .perform(signedPost("/autorizacoes", body, nonce, ""))
                 .andExpect(status().isCreated());
@@ -116,7 +116,7 @@ class CentralHmacIT {
                 .andExpect(status().isCreated());
         mockMvc()
                 .perform(signedPost("/autorizacoes", body, nonce, ""))
-                .andExpect(status().isForbidden());
+                .andExpect(status().isUnauthorized());
     }
 
     @Test

@@ -148,12 +148,21 @@ public class CentralPortabilityWorker {
                         log, LogEvents.JOB_FENCE_STALE, "Stale fence; skipping financial mutation");
                 outcome = "stale_fence";
             } catch (CentralException ex) {
-                if (ex.isPermanentFailure()) {
+                // Business 403/409 → REJEITADA only on SUBMIT. HMAC/auth is 401 (never here).
+                // On POLL, client errors stay technical — Central terminal status is SoT.
+                if (SUBMIT.equals(job.jobType()) && ex.isBusinessRejection()) {
+                    telemetry.centralPermanentFailure();
+                    rejectBusiness(job, sanitizeError(ex.getMessage()));
+                    outcome = "business_rejection";
+                } else if (ex.isPermanentFailure()) {
                     telemetry.centralPermanentFailure();
                     failPermanent(
                             job,
                             "Erro permanente da Central: " + ex.getMessage(),
-                            IntegrationFailureCode.PERMANENT_CENTRAL_ERROR);
+                            IntegrationFailureCode.fromCentral(ex)
+                                            == IntegrationFailureCode.HMAC_FAILURE
+                                    ? IntegrationFailureCode.HMAC_FAILURE
+                                    : IntegrationFailureCode.PERMANENT_CENTRAL_ERROR);
                     outcome = "permanent_failure";
                 } else {
                     telemetry.centralTransientFailure();
@@ -190,6 +199,17 @@ public class CentralPortabilityWorker {
         if (operation.centralProtocol() != null) {
             reschedulePoll(job, null, null);
             return "already_submitted";
+        }
+
+        // Cutoff only on the first SUBMIT attempt. On retries (e.g. lost 202 after Central
+        // already accepted), always re-send with the same idempotency key and let Central
+        // decide — rejecting locally would diverge if Central later confirms.
+        if (job.attemptCount() == 0) {
+            String cutoffViolation = finalizeOperationService.cutoffViolationReason(operation);
+            if (cutoffViolation != null) {
+                rejectBusiness(job, cutoffViolation);
+                return "cutoff_rejected";
+            }
         }
 
         String externalRef =
@@ -383,6 +403,20 @@ public class CentralPortabilityWorker {
                 .addKeyValue(LogFields.EVENT, LogEvents.JOB_EXHAUSTED)
                 .addKeyValue(LogFields.ERROR_CODE, code.name())
                 .log("Job permanently exhausted; requires review");
+    }
+
+    /**
+     * Rejeição de negócio (403/409 na SUBMIT, ou corte local antes da SUBMIT) → REJEITADA + libera
+     * reserva (≠ EXHAUSTED / ≠ HMAC 401).
+     */
+    private void rejectBusiness(ProcessingJob job, String reason) {
+        String sanitized = reason == null || reason.isBlank() ? "Rejeitada pela Central" : reason;
+        finalizeOperationService.rejectWithFence(
+                job.operationId(), sanitized, job.id(), job.fenceToken(), owner(job));
+        log.atInfo()
+                .addKeyValue(LogFields.EVENT, LogEvents.PORTABILITY_REJECTED)
+                .addKeyValue(LogFields.REJECTION_REASON, sanitized)
+                .log("Central synchronous business rejection");
     }
 
     private static void putJobMdc(ProcessingJob job) {

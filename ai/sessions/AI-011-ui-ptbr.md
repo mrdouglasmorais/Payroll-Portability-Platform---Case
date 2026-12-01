@@ -42,6 +42,6 @@ tests="4" errors="0" skipped="0" failures="0"
 ```
 
 - Validation: PASS (web); PASS (PortabilityOperationTest); IT com Testcontainers NOT_RUN (Docker indisponível no sandbox)
-- Human review / decision: pending
-- Commit reference: pending (user-executed)
+- Human review / decision: closed — sessão original; commit de criação `3c82d9be38e19aa8f7a7f72dc71b0bec844b96df`
+- Commit reference: `3c82d9be38e19aa8f7a7f72dc71b0bec844b96df`
 - Remaining risks: eventos/erros já persistidos em EN em bancos existentes; mapa de legado cobre os principais. Logs internos e mensagens do simulador Central podem permanecer em EN.

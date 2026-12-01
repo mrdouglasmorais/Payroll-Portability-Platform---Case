@@ -9,122 +9,152 @@ import java.util.UUID;
 
 public final class InstallmentSnapshot {
 
-  private final UUID id;
-  private final String externalInstallmentId;
-  private final UUID beneficiaryId;
-  private final String agreementId;
-  private final Money amount;
-  private final LocalDate discountDate;
-  private InstallmentStatus status;
-  /** Conta vigente / efetivada — só muda após confirmação da portabilidade. */
-  private ReceivingAccount effectiveAccount;
+    private final UUID id;
+    private final String externalInstallmentId;
+    private final UUID beneficiaryId;
+    private final String agreementId;
+    private final Money amount;
+    private final LocalDate discountDate;
+    private InstallmentStatus status;
 
-  public InstallmentSnapshot(
-      UUID id,
-      String externalInstallmentId,
-      UUID beneficiaryId,
-      String agreementId,
-      Money amount,
-      LocalDate discountDate,
-      InstallmentStatus status) {
-    this(
-        id,
-        externalInstallmentId,
-        beneficiaryId,
-        agreementId,
-        amount,
-        discountDate,
-        status,
-        new ReceivingAccount("000", "0001", "00000-0"));
-  }
+    /** Conta vigente / efetivada — só muda após confirmação da portabilidade. */
+    private ReceivingAccount effectiveAccount;
 
-  public InstallmentSnapshot(
-      UUID id,
-      String externalInstallmentId,
-      UUID beneficiaryId,
-      String agreementId,
-      Money amount,
-      LocalDate discountDate,
-      InstallmentStatus status,
-      ReceivingAccount effectiveAccount) {
-    this.id = Objects.requireNonNull(id);
-    this.externalInstallmentId = Objects.requireNonNull(externalInstallmentId);
-    this.beneficiaryId = Objects.requireNonNull(beneficiaryId);
-    this.agreementId = Objects.requireNonNull(agreementId);
-    this.amount = Objects.requireNonNull(amount);
-    this.discountDate = Objects.requireNonNull(discountDate);
-    this.status = Objects.requireNonNull(status);
-    this.effectiveAccount = Objects.requireNonNull(effectiveAccount);
-  }
-
-  public void reserve() {
-    if (!status.isReservable()) {
-      throw new DomainException("Installment is not reservable: " + status);
+    public InstallmentSnapshot(
+            UUID id,
+            String externalInstallmentId,
+            UUID beneficiaryId,
+            String agreementId,
+            Money amount,
+            LocalDate discountDate,
+            InstallmentStatus status) {
+        this(
+                id,
+                externalInstallmentId,
+                beneficiaryId,
+                agreementId,
+                amount,
+                discountDate,
+                status,
+                new ReceivingAccount("000", "0001", "00000-0"));
     }
-    this.status = InstallmentStatus.RESERVED;
-  }
 
-  public void release() {
-    if (status != InstallmentStatus.RESERVED) {
-      throw new DomainException("Only reserved installments can be released");
+    public InstallmentSnapshot(
+            UUID id,
+            String externalInstallmentId,
+            UUID beneficiaryId,
+            String agreementId,
+            Money amount,
+            LocalDate discountDate,
+            InstallmentStatus status,
+            ReceivingAccount effectiveAccount) {
+        this.id = Objects.requireNonNull(id);
+        this.externalInstallmentId = Objects.requireNonNull(externalInstallmentId);
+        this.beneficiaryId = Objects.requireNonNull(beneficiaryId);
+        this.agreementId = Objects.requireNonNull(agreementId);
+        this.amount = Objects.requireNonNull(amount);
+        this.discountDate = Objects.requireNonNull(discountDate);
+        this.status = Objects.requireNonNull(status);
+        this.effectiveAccount = Objects.requireNonNull(effectiveAccount);
     }
-    this.status = InstallmentStatus.OPEN;
-  }
 
-  public void markPorted(ReceivingAccount confirmedDestination) {
-    if (status != InstallmentStatus.RESERVED) {
-      throw new DomainException("Only reserved installments can be marked ported");
+    public void reserve() {
+        if (!status.isReservable()) {
+            throw new DomainException("Installment is not reservable: " + status);
+        }
+        this.status = InstallmentStatus.RESERVED;
     }
-    this.status = InstallmentStatus.PORTED;
-    this.effectiveAccount = Objects.requireNonNull(confirmedDestination);
-  }
 
-  /** Refresh agenda attributes for OPEN rows without touching the effective account. */
-  public InstallmentSnapshot withOpenRefresh(
-      String agreementId, Money amount, LocalDate discountDate) {
-    if (status != InstallmentStatus.OPEN) {
-      return this;
+    public void release() {
+        if (status != InstallmentStatus.RESERVED) {
+            throw new DomainException("Only reserved installments can be released");
+        }
+        this.status = InstallmentStatus.OPEN;
     }
-    return new InstallmentSnapshot(
-        id,
-        externalInstallmentId,
-        beneficiaryId,
-        Objects.requireNonNull(agreementId),
-        Objects.requireNonNull(amount),
-        Objects.requireNonNull(discountDate),
-        status,
-        effectiveAccount);
-  }
 
-  public UUID id() {
-    return id;
-  }
+    public void markPorted(ReceivingAccount confirmedDestination) {
+        if (status != InstallmentStatus.RESERVED) {
+            throw new DomainException("Only reserved installments can be marked ported");
+        }
+        this.status = InstallmentStatus.PORTED;
+        this.effectiveAccount = Objects.requireNonNull(confirmedDestination);
+    }
 
-  public String externalInstallmentId() {
-    return externalInstallmentId;
-  }
+    /** Marks an OPEN installment as unavailable when Central no longer returns it. */
+    public void markUnavailable() {
+        if (status != InstallmentStatus.OPEN) {
+            throw new DomainException("Only OPEN installments can become unavailable: " + status);
+        }
+        this.status = InstallmentStatus.UNAVAILABLE;
+    }
 
-  public UUID beneficiaryId() {
-    return beneficiaryId;
-  }
+    /**
+     * Restores a previously UNAVAILABLE installment to OPEN when Central returns it again (e.g.
+     * another creditor's reservation released).
+     */
+    public InstallmentSnapshot restoreOpenWithRefresh(
+            String agreementId, Money amount, LocalDate discountDate) {
+        if (status != InstallmentStatus.UNAVAILABLE) {
+            throw new DomainException(
+                    "Only UNAVAILABLE installments can be restored to OPEN: " + status);
+        }
+        return new InstallmentSnapshot(
+                id,
+                externalInstallmentId,
+                beneficiaryId,
+                Objects.requireNonNull(agreementId),
+                Objects.requireNonNull(amount),
+                Objects.requireNonNull(discountDate),
+                InstallmentStatus.OPEN,
+                effectiveAccount);
+    }
 
-  public String agreementId() {
-    return agreementId;
-  }
+    /** Refresh agenda attributes for OPEN rows without touching the effective account. */
+    public InstallmentSnapshot withOpenRefresh(
+            String agreementId, Money amount, LocalDate discountDate) {
+        if (status != InstallmentStatus.OPEN) {
+            return this;
+        }
+        return new InstallmentSnapshot(
+                id,
+                externalInstallmentId,
+                beneficiaryId,
+                Objects.requireNonNull(agreementId),
+                Objects.requireNonNull(amount),
+                Objects.requireNonNull(discountDate),
+                status,
+                effectiveAccount);
+    }
 
-  public Money amount() {
-    return amount;
-  }
+    public UUID id() {
+        return id;
+    }
 
-  public LocalDate discountDate() {
-    return discountDate;
-  }
+    public String externalInstallmentId() {
+        return externalInstallmentId;
+    }
 
-  public InstallmentStatus status() {
-    return status;
-  }
+    public UUID beneficiaryId() {
+        return beneficiaryId;
+    }
 
-  public ReceivingAccount effectiveAccount() {
-    return effectiveAccount;
-  }
+    public String agreementId() {
+        return agreementId;
+    }
+
+    public Money amount() {
+        return amount;
+    }
+
+    public LocalDate discountDate() {
+        return discountDate;
+    }
+
+    public InstallmentStatus status() {
+        return status;
+    }
+
+    public ReceivingAccount effectiveAccount() {
+        return effectiveAccount;
+    }
 }

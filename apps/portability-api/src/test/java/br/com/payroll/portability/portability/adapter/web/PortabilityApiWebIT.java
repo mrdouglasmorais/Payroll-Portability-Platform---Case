@@ -88,7 +88,7 @@ class PortabilityApiWebIT {
                                     "parcela-web-1",
                                     "conv-1",
                                     new BigDecimal("10.00"),
-                                    LocalDate.of(2026, 12, 1),
+                                    LocalDate.of(2027, 6, 1),
                                     "OPEN"));
                 }
 
@@ -122,7 +122,7 @@ class PortabilityApiWebIT {
         mockMvc = MockMvcBuilders.webAppContextSetup(context).build();
         jdbc.update("DELETE FROM idempotency_keys");
         jdbc.update("DELETE FROM processing_jobs");
-        jdbc.update("DELETE FROM operation_events");
+        jdbc.update("TRUNCATE TABLE operation_events");
         jdbc.update("DELETE FROM installment_reservations");
         jdbc.update("DELETE FROM operation_installments");
         jdbc.update("DELETE FROM portability_operations");
@@ -149,7 +149,7 @@ class PortabilityApiWebIT {
                         beneficiaryId,
                         "conv-1",
                         Money.of("10.00"),
-                        LocalDate.of(2026, 12, 1),
+                        LocalDate.of(2027, 6, 1),
                         InstallmentStatus.OPEN));
     }
 
@@ -245,7 +245,7 @@ class PortabilityApiWebIT {
                             beneficiaryId,
                             "conv-1",
                             Money.of("10.00"),
-                            LocalDate.of(2026, 12, i),
+                            LocalDate.of(2027, 6, i),
                             InstallmentStatus.OPEN));
         }
 
@@ -342,8 +342,8 @@ class PortabilityApiWebIT {
         {
           "beneficiarioId":"ben-web",
           "parcelas":["parcela-web-1"],
-          "credorCessionario":"other-creditor",
-          "contaRecebimento":{"banco":"001","agencia":"1234","conta":"999-0"}
+          "credorCessionario":"creditor-x",
+          "contaRecebimento":{"banco":"001","agencia":"9999","conta":"999-0"}
         }
         """;
         mockMvc.perform(
@@ -352,6 +352,25 @@ class PortabilityApiWebIT {
                                 .header("Idempotency-Key", "web-idem-conflict")
                                 .content(body2))
                 .andExpect(status().isConflict());
+    }
+
+    @Test
+    void mismatchedConfiguredCreditorReturns422() throws Exception {
+        String body =
+                """
+        {
+          "beneficiarioId":"ben-web",
+          "parcelas":["parcela-web-1"],
+          "credorCessionario":"other-creditor",
+          "contaRecebimento":{"banco":"001","agencia":"1234","conta":"999-0"}
+        }
+        """;
+        mockMvc.perform(
+                        post("/api/v1/operacoes-portabilidade")
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .header("Idempotency-Key", "web-idem-422")
+                                .content(body))
+                .andExpect(status().isUnprocessableEntity());
     }
 
     @Test

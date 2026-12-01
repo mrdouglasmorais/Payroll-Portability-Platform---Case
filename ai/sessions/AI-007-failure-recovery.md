@@ -3,6 +3,7 @@
 - Task / spec / ADR: SPEC-008, acceptance gate “timeout recovers protocol after retry/restart”, Miro frames 09/17
 - Tool and model: Cursor agent (Composer)
 - Skills loaded: distributed-systems, async-processing, integration-resilience, end-to-end-testing, test-engineering, ai-governance
+- Actual prompt (redacted): prompt original não preservado; objetivo e restrições abaixo foram os usados
 - Constraints: timeout is not business rejection; same idempotency key recovers protocol; human owns commits
 
 ## Changes
@@ -27,6 +28,6 @@ TIMEOUT_RECOVERY_E2E_PASS
 ```
 
 - Validation: PASS
-- Human review / decision: pending
-- Commit reference: pending (user-executed)
+- Human review / decision: closed — sessão original; commit de criação `428b8de8d02a015506d1489800fd6ceef929ee78`
+- Commit reference: `428b8de8d02a015506d1489800fd6ceef929ee78`
 - Remaining risks: none for this gate; optional future work remains tracing dashboard / production auth

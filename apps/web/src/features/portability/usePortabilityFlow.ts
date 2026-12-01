@@ -20,10 +20,12 @@ import {
   type WizardUrlSnapshot,
 } from './wizardUrlState'
 
+/** Credor exibido na UI (espelha app.portability.assignee-creditor do lab). */
+export const PLATFORM_CREDITOR = 'creditor-x'
+
 export const DEMO = {
   beneficiaryId: 'ben-ui',
   agreementId: 'conv-1',
-  creditor: 'Banco Demonstração S.A.',
   account: { banco: '001', agencia: '1234', conta: '99999-0' } satisfies ReceivingAccount,
 }
 
@@ -101,13 +103,11 @@ function workflowReducer(state: WorkflowState, event: WorkflowEvent): WorkflowSt
 function intentFingerprint(input: {
   beneficiaryId: string
   selected: string[]
-  creditor: string
   account: ReceivingAccount
 }): string {
   return JSON.stringify({
     beneficiaryId: input.beneficiaryId.trim(),
     parcelas: [...input.selected].sort(),
-    creditor: input.creditor.trim(),
     account: input.account,
   })
 }
@@ -146,7 +146,7 @@ export function usePortabilityFlow() {
   const [beneficiaryId, setBeneficiaryId] = useState(initial.ben)
   const [agreementId, setAgreementId] = useState(initial.conv)
   const [selected, setSelected] = useState<string[]>(initial.parcelas)
-  const [creditor, setCreditor] = useState('')
+  const creditor = PLATFORM_CREDITOR
   const [account, setAccount] = useState<ReceivingAccount>({
     banco: '',
     agencia: '',
@@ -263,10 +263,9 @@ export function usePortabilityFlow() {
       intentFingerprint({
         beneficiaryId,
         selected,
-        creditor,
         account,
       }),
-    [beneficiaryId, selected, creditor, account],
+    [beneficiaryId, selected, account],
   )
 
   useEffect(() => {
@@ -322,7 +321,6 @@ export function usePortabilityFlow() {
         {
           beneficiarioId: beneficiaryId.trim(),
           parcelas: [...selected].sort(),
-          credorCessionario: creditor.trim(),
           contaRecebimento: account,
         },
         idempotencyKey,
@@ -470,7 +468,6 @@ export function usePortabilityFlow() {
   }, [toast])
 
   const applyDemoDestination = useCallback(() => {
-    setCreditor(DEMO.creditor)
     setAccount({ ...DEMO.account })
     toast.push({
       tone: 'info',
@@ -507,7 +504,6 @@ export function usePortabilityFlow() {
   const startOver = useCallback(() => {
     dispatch({ type: 'RESET' })
     setSelected([])
-    setCreditor('')
     setAccount({ banco: '', agencia: '', conta: '' })
     setBeneficiaryId(DEMO.beneficiaryId)
     setAgreementId(DEMO.agreementId)
@@ -552,7 +548,6 @@ export function usePortabilityFlow() {
     setAgreementId,
     selected,
     creditor,
-    setCreditor,
     account,
     setAccount,
     idempotencyKey,
