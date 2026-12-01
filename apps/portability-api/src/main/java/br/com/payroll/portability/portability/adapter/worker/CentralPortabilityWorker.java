@@ -201,11 +201,15 @@ public class CentralPortabilityWorker {
             return "already_submitted";
         }
 
-        // Enforce cutoff before SUBMIT so we never diverge from a Central CONFIRMADA later.
-        String cutoffViolation = finalizeOperationService.cutoffViolationReason(operation);
-        if (cutoffViolation != null) {
-            rejectBusiness(job, cutoffViolation);
-            return "cutoff_rejected";
+        // Cutoff only on the first SUBMIT attempt. On retries (e.g. lost 202 after Central
+        // already accepted), always re-send with the same idempotency key and let Central
+        // decide — rejecting locally would diverge if Central later confirms.
+        if (job.attemptCount() == 0) {
+            String cutoffViolation = finalizeOperationService.cutoffViolationReason(operation);
+            if (cutoffViolation != null) {
+                rejectBusiness(job, cutoffViolation);
+                return "cutoff_rejected";
+            }
         }
 
         String externalRef =

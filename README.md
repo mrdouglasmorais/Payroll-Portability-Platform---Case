@@ -273,7 +273,7 @@ Divergências conscientes do esboço PDF (ex.: agenda `OPEN` vs `ABERTA`, conta 
 - **HMAC no header vs no corpo** — assinatura em headers deixa o JSON só com negócio e evita autoassinatura do campo `assinatura`. Falha de HMAC na Central é **401**; 403/409 ficam para negócio. [ADR-009](docs/adr/ADR-009-hmac.md).
 - **Falhas determinísticas vs probabilísticas** — sufixos/`X-Sim-Fault` para CI; `CENTRAL_FAULT_RATE` opcional para demos “ocasionais”. [ADR-004](docs/adr/ADR-004-central-simulator.md).
 - **Hash semântico (plataforma) vs hash bruto (Central)** — fingerprint canônico na plataforma; Central hasheia o corpo bruto como sistema externo. [ADR-005](docs/adr/ADR-005-idempotency.md).
-- **Corte local vs Central como SoT** — corte D-x no create e de novo antes da SUBMIT; depois de `CONFIRMADA` na Central, confirma localmente (alerta se o corte já passou) para não divergir bases. [ADR-007](docs/adr/ADR-007-state-machine.md).
+- **Corte local vs Central como SoT** — corte D-x no create e na **primeira** SUBMIT; reenvios (aceite perdido) sempre repetem a mesma chave e deferem à Central; depois de `CONFIRMADA`, confirma localmente (alerta se o corte já passou). [ADR-007](docs/adr/ADR-007-state-machine.md).
 
 ## Decisões arquiteturais
 

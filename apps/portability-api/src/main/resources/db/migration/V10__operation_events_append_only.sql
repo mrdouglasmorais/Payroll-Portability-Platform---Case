@@ -1,5 +1,5 @@
 -- Append-only audit trail: reject UPDATE/DELETE on operation_events (ADR-008).
--- Next free platform version after V1–V9 (V5 is domain, not seeds).
+-- Next free platform version after V1–V4 (V5–V9 unused in this service).
 
 CREATE OR REPLACE FUNCTION reject_operation_events_mutation()
 RETURNS trigger
