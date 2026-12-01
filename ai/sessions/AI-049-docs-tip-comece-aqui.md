@@ -31,5 +31,5 @@ bf0c76773fc609c97b3977fc8415defa9cd587d9
 
 - Validation: PASS (evidência de tip/CI e SHAs consultados; docs only)
 - Human review / decision: pending (este PR)
-- Commit reference: `b3a0695bb21cd394f896589a1187d2745e53f72e`
+- Commit reference: `bc8c2ad359885c68c419dd9ec239c086f7670ac4`
 - Remaining risks: nenhum funcional
