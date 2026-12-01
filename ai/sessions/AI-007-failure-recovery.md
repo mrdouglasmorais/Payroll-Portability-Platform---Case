@@ -28,6 +28,6 @@ TIMEOUT_RECOVERY_E2E_PASS
 ```
 
 - Validation: PASS
-- Human review / decision: closed — revisado no backlog; referência `c15760b720bc4a7aa424cdc2920e4111742d490c`
-- Commit reference: `c15760b720bc4a7aa424cdc2920e4111742d490c`
+- Human review / decision: closed — sessão original; commit de criação `428b8de8d02a015506d1489800fd6ceef929ee78`
+- Commit reference: `428b8de8d02a015506d1489800fd6ceef929ee78`
 - Remaining risks: none for this gate; optional future work remains tracing dashboard / production auth

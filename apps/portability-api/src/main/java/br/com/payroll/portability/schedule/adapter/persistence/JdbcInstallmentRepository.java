@@ -197,4 +197,22 @@ public class JdbcInstallmentRepository implements InstallmentRepository {
                         .formatted(placeholders),
                 args);
     }
+
+    @Override
+    public int restoreUnavailableToOpen(InstallmentSnapshot installment) {
+        return jdbc.update(
+                """
+        UPDATE installment_snapshots
+        SET status = 'OPEN',
+            agreement_id = ?,
+            amount = ?,
+            discount_date = ?
+        WHERE id = ?
+          AND status = 'UNAVAILABLE'
+        """,
+                installment.agreementId(),
+                installment.amount().amount(),
+                Date.valueOf(installment.discountDate()),
+                installment.id());
+    }
 }

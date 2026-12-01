@@ -40,6 +40,6 @@ $ ./mvnw -B -Pmutation clean test org.pitest:pitest-maven:mutationCoverage
 ```
 
 - Validation: PASS (coverage + verify + spotless + PITest 92%)
-- Human review / decision: closed — revisado no backlog; referência `c15760b720bc4a7aa424cdc2920e4111742d490c`
-- Commit reference: `c15760b720bc4a7aa424cdc2920e4111742d490c`
+- Human review / decision: closed — sessão original; commit de criação `a209a5ecef7056a4f7471ad179928067269f3bac`
+- Commit reference: `a209a5ecef7056a4f7471ad179928067269f3bac`
 - Remaining risks: Spotless ratchet needs `origin/main` fetch-depth; pre-push verify needs Docker for Testcontainers

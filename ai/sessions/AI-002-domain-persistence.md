@@ -28,7 +28,7 @@ BUILD SUCCESS
 Note: Spring Boot 4 requires `spring-boot-starter-flyway` (flyway-core alone does not auto-configure).
 
 - Validation: PASS
-- Human review / decision: closed — revisado no backlog; referência `c15760b720bc4a7aa424cdc2920e4111742d490c`
-- Commit reference: `c15760b720bc4a7aa424cdc2920e4111742d490c`
+- Human review / decision: closed — sessão original; commit de criação `22513cdb6e8b1e1e8350c9f13322e75424c18bcc`
+- Commit reference: `22513cdb6e8b1e1e8350c9f13322e75424c18bcc`
 - Remaining risks: no HTTP API for domain yet (M4); Central schema still M3; settlement package deferred inside portability
 

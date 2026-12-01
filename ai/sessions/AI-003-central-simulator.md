@@ -29,6 +29,6 @@ BUILD SUCCESS
 Notes: Spring Boot 4 uses Jackson 3 (`tools.jackson.*`) via `spring-boot-starter-jackson`; integration tests use MockMvc (TestRestTemplate removed in Boot 4). Authorization upsert uses `ON CONFLICT` to avoid aborted Postgres transactions after duplicate key.
 
 - Validation: PASS
-- Human review / decision: closed — revisado no backlog; referência `c15760b720bc4a7aa424cdc2920e4111742d490c`
-- Commit reference: `c15760b720bc4a7aa424cdc2920e4111742d490c`
+- Human review / decision: closed — sessão original; commit de criação `050fa2d336843e4df3b25018950ad7962a35b4b1`
+- Commit reference: `050fa2d336843e4df3b25018950ad7962a35b4b1`
 - Remaining risks: portability-api does not call Central yet (M4); response-signing verification by clients deferred; fault modes beyond REJECT/503 not exhaustively covered

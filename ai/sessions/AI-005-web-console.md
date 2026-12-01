@@ -24,6 +24,6 @@ Tests  6 passed (6)
 ```
 
 - Validation: PASS
-- Human review / decision: closed — revisado no backlog; referência `c15760b720bc4a7aa424cdc2920e4111742d490c`
-- Commit reference: `c15760b720bc4a7aa424cdc2920e4111742d490c`
+- Human review / decision: closed — sessão original; commit de criação `c652b29eb5f4b5740754970db57444c99f19410b`
+- Commit reference: `c652b29eb5f4b5740754970db57444c99f19410b`
 - Remaining risks: no Playwright E2E against live Docker stack; keyboard walkthrough manual; Google Fonts CDN dependency for IBM Plex

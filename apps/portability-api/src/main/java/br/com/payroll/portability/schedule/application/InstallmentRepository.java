@@ -39,4 +39,10 @@ public interface InstallmentRepository {
      */
     int markOpenUnavailableExcept(
             UUID beneficiaryId, String agreementId, Collection<String> presentExternalIds);
+
+    /**
+     * Restores UNAVAILABLE → OPEN with refreshed agenda attributes when Central returns the parcel
+     * again. No-op (0) if the row left UNAVAILABLE concurrently.
+     */
+    int restoreUnavailableToOpen(InstallmentSnapshot installment);
 }

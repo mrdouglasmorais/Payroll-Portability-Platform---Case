@@ -37,6 +37,6 @@ $ cd tests/e2e && WEB_BASE=http://localhost:5173 pnpm test
 ```
 
 - Validation: PASS (with documented gap on timeout-restart E2E)
-- Human review / decision: closed — revisado no backlog; referência `c15760b720bc4a7aa424cdc2920e4111742d490c`
-- Commit reference: `c15760b720bc4a7aa424cdc2920e4111742d490c`
+- Human review / decision: closed — sessão original; commit de criação `20effcac78f51b84490d9dfc9dbc1e520915d635`
+- Commit reference: `20effcac78f51b84490d9dfc9dbc1e520915d635`
 - Remaining risks: timeout/lost-response restart path not Compose-automated; k6 not a production SLO; Playwright depends on dedicated `ben-ui` seeds

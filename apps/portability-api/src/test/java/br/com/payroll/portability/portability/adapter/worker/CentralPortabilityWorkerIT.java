@@ -393,6 +393,96 @@ class CentralPortabilityWorkerIT {
     }
 
     @Test
+    void hmacUnauthorized401RequiresReviewWithoutRejecting() {
+        FakeCentral.INSTANCE.mode = FakeCentral.Mode.HMAC_UNAUTHORIZED_401;
+        UUID operationId = createOp("idem-hmac-401");
+
+        ProcessingJob submit =
+                jobRepository
+                        .claimNext("test", clock.instant(), clock.instant().plusSeconds(30))
+                        .orElseThrow();
+        worker.processClaimed(submit);
+
+        assertEquals(
+                BusinessStatus.PENDENTE,
+                operationRepository.findById(operationId).orElseThrow().businessStatus());
+        String jobStatus =
+                jdbc.queryForObject(
+                        "SELECT technical_status FROM processing_jobs WHERE operation_id = ?",
+                        String.class,
+                        operationId);
+        assertEquals(TechnicalJobStatus.EXHAUSTED.name(), jobStatus);
+        String errorCode =
+                jdbc.queryForObject(
+                        "SELECT last_error_code FROM processing_jobs WHERE operation_id = ?",
+                        String.class,
+                        operationId);
+        assertEquals("HMAC_FAILURE", errorCode);
+        assertEquals(
+                InstallmentStatus.RESERVED,
+                installmentRepository.findByExternalId("parcela-w1").orElseThrow().status());
+        assertEquals(0, FakeCentral.INSTANCE.submits.get());
+    }
+
+    @Test
+    void cutoffBeforeSubmitRejectsLocallyWithoutCallingCentral() {
+        FakeCentral.INSTANCE.mode = FakeCentral.Mode.CONFIRM;
+        UUID operationId = createOp("idem-cutoff-pre");
+        // Simulate cutoff lapsing after create but before SUBMIT.
+        jdbc.update(
+                "UPDATE installment_snapshots SET discount_date = CURRENT_DATE WHERE"
+                        + " external_installment_id = ?",
+                "parcela-w1");
+
+        ProcessingJob submit =
+                jobRepository
+                        .claimNext("test", clock.instant(), clock.instant().plusSeconds(30))
+                        .orElseThrow();
+        worker.processClaimed(submit);
+
+        assertEquals(
+                BusinessStatus.REJEITADA,
+                operationRepository.findById(operationId).orElseThrow().businessStatus());
+        assertNull(operationRepository.findById(operationId).orElseThrow().centralProtocol());
+        assertEquals(0, FakeCentral.INSTANCE.submits.get());
+        assertEquals(
+                InstallmentStatus.OPEN,
+                installmentRepository.findByExternalId("parcela-w1").orElseThrow().status());
+    }
+
+    @Test
+    void cutoffAfterCentralConfirmStillConfirmsLocally() {
+        FakeCentral.INSTANCE.mode = FakeCentral.Mode.CONFIRM;
+        UUID operationId = createOp("idem-cutoff-post");
+
+        ProcessingJob submit =
+                jobRepository
+                        .claimNext("test", clock.instant(), clock.instant().plusSeconds(30))
+                        .orElseThrow();
+        worker.processClaimed(submit);
+        assertTrue(
+                operationRepository.findById(operationId).orElseThrow().centralProtocol() != null);
+
+        // Cutoff lapses during polling after Central already accepted — must still confirm.
+        jdbc.update(
+                "UPDATE installment_snapshots SET discount_date = CURRENT_DATE WHERE"
+                        + " external_installment_id = ?",
+                "parcela-w1");
+
+        Instant later = clock.instant().plusSeconds(5);
+        ProcessingJob poll =
+                jobRepository.claimNext("test", later, later.plusSeconds(30)).orElseThrow();
+        worker.processClaimed(poll);
+
+        assertEquals(
+                BusinessStatus.CONFIRMADA,
+                operationRepository.findById(operationId).orElseThrow().businessStatus());
+        assertEquals(
+                InstallmentStatus.PORTED,
+                installmentRepository.findByExternalId("parcela-w1").orElseThrow().status());
+    }
+
+    @Test
     void lostAcceptanceResponseRecoversSameProtocolOnRetry() {
         FakeCentral.INSTANCE.mode = FakeCentral.Mode.LOST_FIRST_RESPONSE;
         FakeCentral.INSTANCE.dropRemaining.set(1);
@@ -497,7 +587,8 @@ class CentralPortabilityWorkerIT {
             LOST_FIRST_RESPONSE,
             CONFLICT_409,
             FORBIDDEN_403,
-            BAD_REQUEST_400
+            BAD_REQUEST_400,
+            HMAC_UNAUTHORIZED_401
         }
 
         Mode mode = Mode.CONFIRM;
@@ -547,6 +638,9 @@ class CentralPortabilityWorkerIT {
             }
             if (mode == Mode.BAD_REQUEST_400) {
                 throw new CentralException("Malformed payload", false, 400);
+            }
+            if (mode == Mode.HMAC_UNAUTHORIZED_401) {
+                throw new CentralException("invalid signature", false, 401);
             }
             submits.incrementAndGet();
             String existing = byIdempotency.get(idempotencyKey);

@@ -168,6 +168,56 @@ class InstallmentUnavailableSyncIT {
                                         "hash-gone")));
     }
 
+    @Test
+    void unavailableRestoredWhenParcelReappears() {
+        FakeAgenda.INSTANCE.items.add(
+                new CentralAgendaItem(
+                        "parcela-kept",
+                        "conv-1",
+                        new BigDecimal("60.00"),
+                        LocalDate.of(2027, 2, 15),
+                        "OPEN"));
+        syncAgendaService.agenda("ben-sync", "corr-gone-first");
+        assertEquals(
+                InstallmentStatus.UNAVAILABLE,
+                installmentRepository.findByExternalId("parcela-gone").orElseThrow().status());
+
+        FakeAgenda.INSTANCE.items.add(
+                new CentralAgendaItem(
+                        "parcela-gone",
+                        "conv-1",
+                        new BigDecimal("55.00"),
+                        LocalDate.of(2027, 1, 20),
+                        "OPEN"));
+        syncAgendaService.agenda("ben-sync", "corr-restored");
+
+        assertEquals(
+                InstallmentStatus.OPEN,
+                installmentRepository.findByExternalId("parcela-gone").orElseThrow().status());
+        assertEquals(
+                Money.of("55.00").amount(),
+                installmentRepository
+                        .findByExternalId("parcela-gone")
+                        .orElseThrow()
+                        .amount()
+                        .amount());
+    }
+
+    @Test
+    void emptyAuthorizedAgendaDoesNotWipeOpenInstallments() {
+        syncAgendaService.agenda("ben-sync", "corr-empty");
+
+        assertEquals(
+                InstallmentStatus.OPEN,
+                installmentRepository.findByExternalId("parcela-gone").orElseThrow().status());
+        assertEquals(
+                InstallmentStatus.OPEN,
+                installmentRepository.findByExternalId("parcela-kept").orElseThrow().status());
+        assertEquals(
+                InstallmentStatus.RESERVED,
+                installmentRepository.findByExternalId("parcela-reserved").orElseThrow().status());
+    }
+
     static final class FakeAgenda implements CentralGateway {
         static final FakeAgenda INSTANCE = new FakeAgenda();
         final CopyOnWriteArrayList<CentralAgendaItem> items = new CopyOnWriteArrayList<>();

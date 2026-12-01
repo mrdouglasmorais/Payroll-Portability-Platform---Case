@@ -74,11 +74,9 @@ public class FinalizeOperationService {
                     == 1;
         }
         Instant now = clock.instant();
-        String cutoffViolation = cutoffViolation(operation);
-        if (cutoffViolation != null) {
-            return rejectWithFenceLocked(
-                    operation, cutoffViolation, jobId, fenceToken, workerId, now);
-        }
+        // Central CONFIRMADA is source of truth: never reject locally after Central accepted.
+        // Cutoff is enforced before SUBMIT; if it slipped past during poll, alert only.
+        String cutoffAlert = cutoffViolation(operation);
         operation.confirm(now);
         for (String externalId : operation.externalInstallmentIds()) {
             InstallmentSnapshot installment =
@@ -109,7 +107,24 @@ public class FinalizeOperationService {
                         LogFields.RECEIVING_ACCOUNT_MASKED,
                         SensitiveData.maskAccount(dest.account()))
                 .log("Portability confirmed");
+        if (cutoffAlert != null) {
+            log.atWarn()
+                    .addKeyValue(LogFields.EVENT, LogEvents.PORTABILITY_CONFIRMED_AFTER_CUTOFF)
+                    .addKeyValue(LogFields.REJECTION_REASON, cutoffAlert)
+                    .log(
+                            "Central already confirmed; local cutoff would have failed —"
+                                    + " confirming and alerting only");
+        }
         return true;
+    }
+
+    /**
+     * Pre-SUBMIT gate: if discount cutoff already passed, reject locally without calling Central.
+     *
+     * @return violation reason, or {@code null} if still eligible
+     */
+    public String cutoffViolationReason(PortabilityOperation operation) {
+        return cutoffViolation(operation);
     }
 
     @Transactional
@@ -181,10 +196,7 @@ public class FinalizeOperationService {
             InstallmentSnapshot installment =
                     installmentRepository.findByExternalId(externalId).orElseThrow();
             if (!installment.discountDate().isAfter(minExclusive)) {
-                return "Data de corte D-"
-                        + cutoffDays
-                        + " ultrapassada na confirmação: "
-                        + externalId;
+                return "Data de corte D-" + cutoffDays + " ultrapassada: " + externalId;
             }
         }
         return null;

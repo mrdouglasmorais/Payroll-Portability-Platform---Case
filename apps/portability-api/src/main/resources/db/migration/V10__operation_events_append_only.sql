@@ -1,5 +1,5 @@
 -- Append-only audit trail: reject UPDATE/DELETE on operation_events (ADR-008).
--- V5 already existed (ui parcel seeds); this is the next free version.
+-- Next free platform version after V1–V9 (V5 is domain, not seeds).
 
 CREATE OR REPLACE FUNCTION reject_operation_events_mutation()
 RETURNS trigger

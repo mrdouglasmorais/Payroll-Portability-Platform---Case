@@ -88,6 +88,27 @@ public final class InstallmentSnapshot {
         this.status = InstallmentStatus.UNAVAILABLE;
     }
 
+    /**
+     * Restores a previously UNAVAILABLE installment to OPEN when Central returns it again (e.g.
+     * another creditor's reservation released).
+     */
+    public InstallmentSnapshot restoreOpenWithRefresh(
+            String agreementId, Money amount, LocalDate discountDate) {
+        if (status != InstallmentStatus.UNAVAILABLE) {
+            throw new DomainException(
+                    "Only UNAVAILABLE installments can be restored to OPEN: " + status);
+        }
+        return new InstallmentSnapshot(
+                id,
+                externalInstallmentId,
+                beneficiaryId,
+                Objects.requireNonNull(agreementId),
+                Objects.requireNonNull(amount),
+                Objects.requireNonNull(discountDate),
+                InstallmentStatus.OPEN,
+                effectiveAccount);
+    }
+
     /** Refresh agenda attributes for OPEN rows without touching the effective account. */
     public InstallmentSnapshot withOpenRefresh(
             String agreementId, Money amount, LocalDate discountDate) {

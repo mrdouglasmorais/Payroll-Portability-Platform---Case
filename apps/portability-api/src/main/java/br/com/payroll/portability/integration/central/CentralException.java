@@ -64,8 +64,9 @@ public class CentralException extends RuntimeException {
     }
 
     /**
-     * Synchronous business rejection from Central (e.g. installment not open / unauthorized
-     * agreement). Must release reservation via {@code rejectWithFence}; not {@code EXHAUSTED}.
+     * Synchronous business rejection from Central on SUBMIT only (installment not open → 409;
+     * unauthorized agreement → 403). HMAC / auth failures are {@code 401} and must NOT map here —
+     * they stay technical ({@code REQUIRES_REVIEW}), never {@code REJEITADA} (ADR-007 / RF06).
      */
     public boolean isBusinessRejection() {
         return !transientFailure && (statusCode == 403 || statusCode == 409);
@@ -77,6 +78,9 @@ public class CentralException extends RuntimeException {
         }
         if (statusCode == 409) {
             return IntegrationFailureCode.CENTRAL_CONFLICT;
+        }
+        if (statusCode == 401) {
+            return IntegrationFailureCode.HMAC_FAILURE;
         }
         if (statusCode >= 500) {
             return IntegrationFailureCode.CENTRAL_UNAVAILABLE;

@@ -270,9 +270,10 @@ Divergências conscientes do esboço PDF (ex.: agenda `OPEN` vs `ABERTA`, conta 
 - **Jobs no Postgres vs broker** — tabela `processing_jobs` com lease/fence evita dual-write e atende o enunciado; SQS/outbox documentado como evolução. [ADR-006](docs/adr/ADR-006-persistent-jobs.md).
 - **Polling vs webhook** — o contrato da Central sugere `202` + status com `Retry-After`; polling persistente com backoff cabe no lab. [ADR-010](docs/adr/ADR-010-polling.md).
 - **JDBC vs JPA** — SQL explícito e `NUMERIC`/`timestamptz` sem ORM mantém invariantes financeiras legíveis e testáveis. [ADR-003](docs/adr/ADR-003-postgresql.md).
-- **HMAC no header vs no corpo** — assinatura em headers deixa o JSON só com negócio e evita autoassinatura do campo `assinatura`. [ADR-009](docs/adr/ADR-009-hmac.md).
+- **HMAC no header vs no corpo** — assinatura em headers deixa o JSON só com negócio e evita autoassinatura do campo `assinatura`. Falha de HMAC na Central é **401**; 403/409 ficam para negócio. [ADR-009](docs/adr/ADR-009-hmac.md).
 - **Falhas determinísticas vs probabilísticas** — sufixos/`X-Sim-Fault` para CI; `CENTRAL_FAULT_RATE` opcional para demos “ocasionais”. [ADR-004](docs/adr/ADR-004-central-simulator.md).
 - **Hash semântico (plataforma) vs hash bruto (Central)** — fingerprint canônico na plataforma; Central hasheia o corpo bruto como sistema externo. [ADR-005](docs/adr/ADR-005-idempotency.md).
+- **Corte local vs Central como SoT** — corte D-x no create e de novo antes da SUBMIT; depois de `CONFIRMADA` na Central, confirma localmente (alerta se o corte já passou) para não divergir bases. [ADR-007](docs/adr/ADR-007-state-machine.md).
 
 ## Decisões arquiteturais
 

@@ -26,6 +26,6 @@ BUILD SUCCESS
 ```
 
 - Validation: PASS
-- Human review / decision: closed — revisado no backlog; referência `c15760b720bc4a7aa424cdc2920e4111742d490c`
-- Commit reference: `c15760b720bc4a7aa424cdc2920e4111742d490c`
+- Human review / decision: closed — sessão original; commit de criação `ec32fb8d6ea24a04eee7d7bc1c7d3ec335d6d985`
+- Commit reference: `ec32fb8d6ea24a04eee7d7bc1c7d3ec335d6d985`
 - Remaining risks: no dual-container E2E with live central-simulator in CI yet; response HMAC skew edge cases; UI still M5+

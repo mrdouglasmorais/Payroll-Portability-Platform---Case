@@ -12,7 +12,7 @@ A IA acelera implementação; a revisão humana fecha invariantes financeiras. E
 2. **Kill de processo vendido como cobertura da janela crítica** — corrigido na narrativa. O harness cobre SIGKILL **depois** de persistir o protocolo; a janela Central-aceite → persistência local permanece residual mitigado por idempotência.
 3. **Contadores financeiros dentro da transação** — corrigido com `afterCommit` (rollback não pode inflar métrica).
 4. **Disputa de parcela retornando 500/400** — falha que passou por geração assistida e por testes que só contavam “exception” sem assert HTTP. Corrigido com `reserveIfOpen` + mapeamento **409**, e teste MockMvc concorrente (duas chaves, mesma parcela).
-5. **Co-authored-by: Cursor no commit** — removido; tip deve ser só identidade do candidato.
+5. **Co-authored-by: Cursor no commit** — preferência do tip: só identidade do candidato. O trailer ainda pode aparecer quando a ferramenta de commit do cloud agent o anexa automaticamente; isso não é prova de coautoria humana revisada.
 
 Não trate narrativa de sessão como prova sem comando executado. Humanos aprovam commits e mudanças de invariante financeira.
 
@@ -26,7 +26,7 @@ Não trate narrativa de sessão como prova sem comando executado. Humanos aprova
 | **Corrigida** | Contadores financeiros na TX → `afterCommit` | telemetria |
 | **Corrigida** | Disputa de parcela → 409 + `reserveIfOpen` (não 500) | CreatePortabilityService |
 | **Rejeitada** | Reabrir `PORTED` via migration/script de reset | V8 histórica; lab-wipe |
-| **Rejeitada** | `Co-authored-by: Cursor` no commit | tip só do candidato |
+| **Preferência** | tip só do candidato (sem `Co-authored-by: Cursor`) | cloud agent ainda pode anexar o trailer automaticamente |
 | **Rejeitada** | i18n multi-idioma completo (i18next) no console | AI-011 — pt-BR único |
 
 ## Sessões registradas

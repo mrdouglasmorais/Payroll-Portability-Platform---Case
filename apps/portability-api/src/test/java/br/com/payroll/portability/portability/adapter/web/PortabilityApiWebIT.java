@@ -88,7 +88,7 @@ class PortabilityApiWebIT {
                                     "parcela-web-1",
                                     "conv-1",
                                     new BigDecimal("10.00"),
-                                    LocalDate.of(2026, 12, 1),
+                                    LocalDate.of(2027, 6, 1),
                                     "OPEN"));
                 }
 
@@ -149,7 +149,7 @@ class PortabilityApiWebIT {
                         beneficiaryId,
                         "conv-1",
                         Money.of("10.00"),
-                        LocalDate.of(2026, 12, 1),
+                        LocalDate.of(2027, 6, 1),
                         InstallmentStatus.OPEN));
     }
 
@@ -245,7 +245,7 @@ class PortabilityApiWebIT {
                             beneficiaryId,
                             "conv-1",
                             Money.of("10.00"),
-                            LocalDate.of(2026, 12, i),
+                            LocalDate.of(2027, 6, i),
                             InstallmentStatus.OPEN));
         }
 

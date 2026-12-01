@@ -7,5 +7,5 @@
 - Changes: `docs/architecture/system-design.md`; links from README, overview, requirements-traceability
 - Validation: Miro `canvas_search` overview (20 frames) + `canvas_read_as_svg` on frames 01, 03, 07, 08, 14, 15
 - Validation: PASS (content extracted; board remains source of truth)
-- Human review / decision: closed — revisado no backlog; referência `c15760b720bc4a7aa424cdc2920e4111742d490c`
-- Commit reference: `c15760b720bc4a7aa424cdc2920e4111742d490c`
+- Human review / decision: closed — sessão original; commit de criação `8ffebdfd7fdf79e51883fea0f123cb2b9397b2c4`
+- Commit reference: `8ffebdfd7fdf79e51883fea0f123cb2b9397b2c4`

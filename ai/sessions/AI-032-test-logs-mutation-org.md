@@ -33,6 +33,6 @@ $ ./scripts/quality-mutation.sh portability-api
 ```
 
 - Validation: PASS
-- Human review / decision: closed — revisado no backlog; referência `c15760b720bc4a7aa424cdc2920e4111742d490c`
-- Commit reference: `c15760b720bc4a7aa424cdc2920e4111742d490c`
+- Human review / decision: closed — sessão original; commit de criação `fc5f78b0f4db14785bf88fb2d7fb9cb67c5dd9cd`
+- Commit reference: `fc5f78b0f4db14785bf88fb2d7fb9cb67c5dd9cd`
 - Remaining risks: mutation floor soft at 55% until more domain unit tests; macOS may still clone `target/* 2` dirs if IDE touches reports

@@ -110,6 +110,13 @@ public class SyncAgendaService {
                                     item.convenioId(),
                                     Money.of(item.valor()),
                                     item.dataDesconto()));
+                } else if (current.status() == InstallmentStatus.UNAVAILABLE) {
+                    // Parcel reappeared (e.g. another creditor's reservation released).
+                    installmentRepository.restoreUnavailableToOpen(
+                            current.restoreOpenWithRefresh(
+                                    item.convenioId(),
+                                    Money.of(item.valor()),
+                                    item.dataDesconto()));
                 }
                 continue;
             }
@@ -124,6 +131,17 @@ public class SyncAgendaService {
                             InstallmentStatus.OPEN));
         }
 
+        // Empty authorized agenda: do not wipe every local OPEN (defensive against a Central
+        // glitch returning []). Missing parcels are marked UNAVAILABLE only when Central returned
+        // at least one authorized item in this sync.
+        if (remote.isEmpty()) {
+            log.atWarn()
+                    .addKeyValue(LogFields.EVENT, LogEvents.CENTRAL_AGENDA_EMPTY_SKIP_UNAVAILABLE)
+                    .log(
+                            "Central returned empty authorized agenda; skipping UNAVAILABLE wipe of"
+                                    + " local OPEN installments");
+            return;
+        }
         for (String agreementId : consentRepository.listAcceptedAgreementIds(beneficiaryId)) {
             installmentRepository.markOpenUnavailableExcept(beneficiaryId, agreementId, remoteIds);
         }
