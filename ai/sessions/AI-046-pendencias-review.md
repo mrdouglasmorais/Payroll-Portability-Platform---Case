@@ -42,6 +42,6 @@ E2E Compose/Playwright: ver sessão/PR se executados neste ambiente; caso contr�
 ## Validation
 
 - Validation: PASS (Maven verify ambos apps + web test/build); E2E Compose pode ser NOT_RUN se não rodado
-- Human review / decision: pending (este PR)
+- Human review / decision: closed — mergeado no PR [#15](https://github.com/mrdouglasmorais/Payroll-Portability-Platform---Case/pull/15) (`fd6ce42` na `main`)
 - Commit reference: `d6044bb17e71f78ec9b4164dff5114b5ffeafd26`
-- Remaining risks: lab volumes com V12 antiga precisam `flyway repair` após pull; canal/evidência de consentimento ainda limitação; CI tip a confirmar após push
+- Remaining risks: lab volumes com V12 antiga precisam `flyway repair` após pull; canal/evidência de consentimento ainda limitação

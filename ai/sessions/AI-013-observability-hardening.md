@@ -63,5 +63,5 @@ $ cd tests/e2e && pnpm test   # after lab-reset; not parallel with API restart
 
 - Validation: PASS (local); CI green pending next push
 - Human review / decision: performed (candidate)
-- Commit reference: pending (user-executed)
-- Remaining risks: confirm Actions on next SHA; operator auth lab-scoped
+- Commit reference: `bf0c76773fc609c97b3977fc8415defa9cd587d9`
+- Remaining risks: operator auth lab-scoped
