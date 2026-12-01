@@ -55,6 +55,9 @@ Não trate narrativa de sessão como prova sem comando executado. Humanos aprova
 | AI-023 | Paginação do histórico |
 | AI-024 | Alinhamento docs vs código (matriz/ADRs) |
 | AI-025 | Postman + seeds personas entrevista |
-| AI-046 | Backlog pendências review (este PR) |
+| AI-046 | Backlog pendências review (#15) |
+| AI-047 | Regressões HMAC + corte |
+| AI-048 | Corte só na 1ª SUBMIT |
+| AI-049 | Tip evidence + comece-aqui |
 
 Nunca publique segredos ou dados reais de beneficiários.
