@@ -22,8 +22,8 @@
 $ git fetch origin main && git log -1 --oneline origin/main
 dc7fed0 Merge pull request #17 from mrdouglasmorais/cursor/hygiene-hex-worker-revoke-f950
 
-$ gh run list --branch main --limit 1
-46679473490 SUCCESS headSha=dc7fed0
+$ gh run view 46679473490 --json databaseId,headSha,conclusion
+{"conclusion":"success","databaseId":46679473490,"headSha":"dc7fed0a438de39519b0c37fa13b31c855c54909"}
 ```
 
 ## Validation
