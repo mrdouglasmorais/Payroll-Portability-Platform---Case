@@ -107,7 +107,10 @@ paths:
               additionalProperties: false
       responses:
         '204':
-          description: Revoked
+          description: >
+            Local consent marked REVOKED. Does not revoke Central authorization (simulator has
+            no revoke API), cancel already-queued portability jobs, or fence concurrent creates
+            that already passed the consent check under read-committed isolation.
         '400':
           description: Invalid request
         '404':

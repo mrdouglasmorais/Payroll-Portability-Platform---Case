@@ -35,4 +35,4 @@ validated (warnings pré-existentes de components unused)
 - Validation: PASS
 - Human review / decision: pending — aguarda merge/aprovação humana do PR #17 cobrindo `e680c6a`
 - Commit reference: `e680c6a` (branch `cursor/hygiene-hex-worker-revoke-f950`)
-- Remaining risks: crash entre aceite Central e persistência local do protocolo não coberto pela validação deste PR — mitigação em ADR-005 / runbook de reconciliação; revoke lab sem ownership/fencing de fila (autorização remota pode permanecer; trabalho já enfileirado ou admitido concorrentemente pode seguir)
+- Remaining risks: crash entre aceite Central e persistência local do protocolo não coberto pela validação deste PR — mitigação em ADR-005 / runbook de reconciliação; revoke lab sem ownership/fencing de fila (autorização remota pode permanecer; trabalho já enfileirado ou admitido concorrentemente pode seguir); re-opt-in no Compose pode falhar se a Central reusar o mesmo `authorizationId` ainda único na linha REVOKED; revoke por beneficiário+convênio não é retry-safe se um re-grant ocorrer antes do retry
