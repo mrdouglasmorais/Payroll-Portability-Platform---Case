@@ -28,5 +28,5 @@ BUILD SUCCESS — IT cutoffAfterLostAcceptanceStillResubmitsAndConfirms verde;
 ## Validation
 
 - Validation: PASS (portability-api verify)
-- Human review / decision: pending
+- Human review / decision: closed — mergeado no PR [#15](https://github.com/mrdouglasmorais/Payroll-Portability-Platform---Case/pull/15) (`fd6ce42` na `main`)
 - Commit reference: `22321e8581b5dc83a9f97c36e3368b66fa319c28`

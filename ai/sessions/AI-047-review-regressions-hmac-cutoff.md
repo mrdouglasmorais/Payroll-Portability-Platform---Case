@@ -34,6 +34,6 @@ BUILD SUCCESS — Jacoco OK; ITs: HMAC 401 → REQUIRES_REVIEW; cutoff pré-SUBM
 ## Validation
 
 - Validation: PASS (Maven verify ambos apps)
-- Human review / decision: pending (re-review do PR #15)
+- Human review / decision: closed — mergeado no PR [#15](https://github.com/mrdouglasmorais/Payroll-Portability-Platform---Case/pull/15) (`fd6ce42` na `main`)
 - Commit reference: `8513d8dbcfd9da0fbfc35973cb370dc684d2bf1b`
-- Remaining risks: formatação ainda misturada nos commits anteriores do PR (sem rewrite); E2E Compose NOT_RUN neste turno; CI tip a confirmar após push
+- Remaining risks: formatação ainda misturada nos commits anteriores do PR (sem rewrite); E2E Compose NOT_RUN neste turno

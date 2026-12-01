@@ -4,6 +4,8 @@
 
 Simulação de portabilidade de descontos em folha (Java/Spring Boot + React + PostgreSQL) com Central de Convênios simulada. Dados sintéticos apenas.
 
+**Avaliador:** comece por [docs/comece-aqui.md](docs/comece-aqui.md) (uma página).
+
 Docs (PT): [Notion](https://app.notion.com/p/424e56450c38818bb71fc51de037a438?v=424e56450c388121ab7f000c7541fddc&t=424e56450c3880448a0200a9a19721d3) · [Miro — começar no mapa 00](https://miro.com/app/board/uXjVEJ1cEDw=/?share_link_id=843643210573&moveToWidget=3458764691629361954) · [DBML](docs/architecture/data-model.md) · [AGENTS.md](AGENTS.md)
 
 ## Início rápido (local)
@@ -328,9 +330,8 @@ O desafio pede uso auditável de IA. Skills em `.agents/skills/`; evidências em
 
 | Campo | Valor |
 | --- | --- |
-| SHA (tip `main`) | `c15760b720bc4a7aa424cdc2920e4111742d490c` |
-| CI no tip `main` | ver Actions no tip; tip anterior documentado abaixo |
-| Tip branch PR | `fix/pendencias-review` — [SUCCESS](https://github.com/mrdouglasmorais/Payroll-Portability-Platform---Case/actions/runs/46536141757) (PR [#15](https://github.com/mrdouglasmorais/Payroll-Portability-Platform---Case/pull/15); `mutation` skipped no PR) |
-| Última CI verde conhecida (PR) | [run 46536141757](https://github.com/mrdouglasmorais/Payroll-Portability-Platform---Case/actions/runs/46536141757) SUCCESS (backends, frontend, compose-smoke + Playwright, CodeQL, Trivy, Gitleaks, OpenAPI) |
+| SHA (tip `main`) | `fd6ce42e98cea131c9efc21a3eebb02271be04da` |
+| CI no tip `main` | [SUCCESS — run 46550978107](https://github.com/mrdouglasmorais/Payroll-Portability-Platform---Case/actions/runs/46550978107) (push do merge do [#15](https://github.com/mrdouglasmorais/Payroll-Portability-Platform---Case/pull/15); 1ª execução falhou por Maven Central 429; re-run verde) |
+| PR de origem | [#15](https://github.com/mrdouglasmorais/Payroll-Portability-Platform---Case/pull/15) `fix/pendencias-review` — CI do tip do PR: [run 46550700664](https://github.com/mrdouglasmorais/Payroll-Portability-Platform---Case/actions/runs/46550700664) |
 
 Não declare CI verde para commits ainda não publicados **nem** para tip com Actions vermelho.
