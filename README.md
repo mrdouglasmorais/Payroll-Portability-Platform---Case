@@ -330,8 +330,8 @@ O desafio pede uso auditável de IA. Skills em `.agents/skills/`; evidências em
 
 | Campo | Valor |
 | --- | --- |
-| SHA (tip `main`) | `128b00309876fde10c4ec5d93e1ddaa4dc9439d7` |
-| CI no tip `main` | [SUCCESS — run 46656611151](https://github.com/mrdouglasmorais/Payroll-Portability-Platform---Case/actions/runs/46656611151) (merge do [#16](https://github.com/mrdouglasmorais/Payroll-Portability-Platform---Case/pull/16)) |
-| Histórico recente | [#15](https://github.com/mrdouglasmorais/Payroll-Portability-Platform---Case/pull/15) `fd6ce42` — [run 46550978107](https://github.com/mrdouglasmorais/Payroll-Portability-Platform---Case/actions/runs/46550978107) |
+| SHA (tip `main`) | `dc7fed0a438de39519b0c37fa13b31c855c54909` |
+| CI no tip `main` | [SUCCESS — run 46679473490](https://github.com/mrdouglasmorais/Payroll-Portability-Platform---Case/actions/runs/46679473490) (merge do [#17](https://github.com/mrdouglasmorais/Payroll-Portability-Platform---Case/pull/17)) |
+| Histórico recente | [#16](https://github.com/mrdouglasmorais/Payroll-Portability-Platform---Case/pull/16) `128b003` — [run 46656611151](https://github.com/mrdouglasmorais/Payroll-Portability-Platform---Case/actions/runs/46656611151); [#15](https://github.com/mrdouglasmorais/Payroll-Portability-Platform---Case/pull/15) `fd6ce42` — [run 46550978107](https://github.com/mrdouglasmorais/Payroll-Portability-Platform---Case/actions/runs/46550978107) |
 
-Não declare CI verde para commits ainda não publicados **nem** para tip com Actions vermelho. Após o merge deste PR de higiene, atualize esta tabela para o novo SHA da `main`.
+Não declare CI verde para commits ainda não publicados **nem** para tip com Actions vermelho. Após o merge deste PR de tip, atualize esta tabela para o novo SHA da `main`.

@@ -60,5 +60,6 @@ Não trate narrativa de sessão como prova sem comando executado. Humanos aprova
 | AI-048 | Corte só na 1ª SUBMIT |
 | AI-049 | Tip evidence + comece-aqui |
 | AI-050 | Higiene hexagonal / worker / revoke |
+| AI-051 | Tip evidence pós-#17 + fechamento AI-050 |
 
 Nunca publique segredos ou dados reais de beneficiários.
