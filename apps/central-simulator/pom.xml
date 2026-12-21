@@ -26,7 +26,7 @@
     <objenesis.version>3.6</objenesis.version>
     <jacoco.version>0.8.16</jacoco.version>
     <spotless.version>3.12.0</spotless.version>
-    <pitest.version>1.30.2</pitest.version>
+    <pitest.version>1.31.0</pitest.version>
     <pitest-junit5.version>1.2.3</pitest-junit5.version>
     <jacoco.coverage.minimum>0.80</jacoco.coverage.minimum>
   </properties>
